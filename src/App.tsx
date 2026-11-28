@@ -10,6 +10,7 @@ import { WelcomeScreen } from './components/common/WelcomeScreen';
 import { NotificationDrawer } from './components/common/NotificationDrawer';
 import { OfflineIndicator } from './components/common/OfflineIndicator';
 import { GlobalChatLauncher } from './components/common/GlobalChatLauncher';
+import { PasskeySetupCard } from './components/common/PasskeySetupCard';
 
 // Auth Components
 import { NurseLogin } from './components/auth/NurseLogin';
@@ -610,6 +611,8 @@ const MainAppContent: React.FC = () => {
           </div>
         </div>
       )}
+
+      <PasskeySetupCard />
 
       <main key={String(role) + '-' + currentTab + '-' + (selectedPatientId || 'none')} className="nursego-page-enter flex-1 w-full max-w-[1600px] min-w-0 mx-auto px-4 sm:px-6 xl:px-8 2xl:px-10 py-6 pb-24 md:pb-8">
         {/* NURSE VIEWS */}
