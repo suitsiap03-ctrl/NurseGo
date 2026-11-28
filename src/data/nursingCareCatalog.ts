@@ -341,7 +341,7 @@ export const SURGERY_CARE_CATALOG: Record<string, { label: string; diagnosisIds:
   },
   kolesistektomi: {
     label: 'Kolesistektomi',
-    diagnosisIds: ['pain', 'infection', 'nausea', 'mobility', 'bleeding', 'knowledge'],
+    diagnosisIds: ['pain', 'infection', 'nausea', 'mobility', 'bleeding', 'knowledge', 'anxiety', 'sleep', 'nutrition', 'constipation', 'activityIntolerance'],
     sop: {
       id: 'sop-chole',
       name: 'Pemantauan dan perawatan pascakolesistektomi',
