@@ -2274,3 +2274,35 @@ html[data-theme="dark"] .nursego-desktop-nav-shell {
     stroke-dashoffset: 0 !important;
   }
 }
+
+
+/* Global chat popup: soft backdrop fade and spring-like panel entrance. */
+.nursego-chat-backdrop {
+  animation: nursego-chat-backdrop-in 220ms ease-out both;
+}
+.nursego-chat-panel {
+  transform-origin: bottom right;
+  animation: nursego-chat-panel-in 360ms cubic-bezier(.2,.82,.22,1) both;
+  will-change: opacity, transform;
+}
+@keyframes nursego-chat-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes nursego-chat-panel-in {
+  0% { opacity: 0; transform: translate3d(0, 22px, 0) scale(.965); }
+  72% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.006); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@media (max-width: 767px) {
+  .nursego-chat-panel { transform-origin: bottom center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nursego-chat-backdrop,
+  .nursego-chat-panel {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+}
