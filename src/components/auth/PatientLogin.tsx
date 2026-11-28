@@ -11,7 +11,9 @@ import { useAuth } from '../../context/AuthContext';
 import { PasswordInput } from '../common/PasswordInput';
 import {
   User,
+  Fingerprint,
   Lock,
+  Fingerprint,
   Mail,
   ArrowLeft,
   ArrowRight,
@@ -38,11 +40,12 @@ export const PatientLogin: React.FC<PatientLoginProps> = ({
   externalSuccessMsg,
   onDismissExternalSuccess,
 }) => {
-  const { signIn, resetPassword, resendVerificationEmail, authError, setAuthError } = useAuth();
+  const { signIn, signInWithPasskey, resetPassword, resendVerificationEmail, authError, setAuthError } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [passkeyLoading, setPasskeyLoading] = useState(false);
 
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
@@ -62,6 +65,16 @@ export const PatientLogin: React.FC<PatientLoginProps> = ({
       await signIn(email, password, 'patient', rememberMe);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handlePasskeyLogin = async () => {
+    setPasskeyLoading(true);
+    setAuthError(null);
+    try {
+      await signInWithPasskey('patient');
+    } finally {
+      setPasskeyLoading(false);
     }
   };
 
@@ -310,6 +323,16 @@ export const PatientLogin: React.FC<PatientLoginProps> = ({
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
+
+          <button
+            type="button"
+            onClick={handlePasskeyLogin}
+            disabled={passkeyLoading || loading}
+            className="mt-3 w-full py-3 px-4 bg-white hover:bg-teal-50 border border-teal-200 text-teal-800 font-semibold text-sm rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+          >
+            <Fingerprint className="w-4 h-4" />
+            <span>{passkeyLoading ? 'Memverifikasi Passkey...' : 'Masuk dengan Passkey'}</span>
+          </button>
 
           <div className="mt-6 pt-5 border-t border-slate-100 space-y-3">
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-left text-[11px] text-slate-600 flex items-start gap-2">
