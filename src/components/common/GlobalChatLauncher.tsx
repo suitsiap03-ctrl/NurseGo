@@ -76,11 +76,38 @@ export const GlobalChatLauncher: React.FC = () => {
     if (isOpen) void loadRelationships();
   }, [isOpen, loadRelationships]);
 
+  // Android/browser back should dismiss the chat overlay before navigating away.
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeChat = () => setIsOpen(false);
+    window.addEventListener('popstate', closeChat);
+    window.addEventListener('nursego:close-chat', closeChat);
+    return () => {
+      window.removeEventListener('popstate', closeChat);
+      window.removeEventListener('nursego:close-chat', closeChat);
+    };
+  }, [isOpen]);
+
   if (!user || (role !== 'patient' && role !== 'nurse')) return null;
 
   const openChat = () => {
+    if (!isOpen) {
+      window.history.pushState(
+        { nursegoOverlay: 'chat', identity: `${user?.id}:${role}` },
+        '',
+        window.location.href
+      );
+    }
     setIsOpen(true);
     setSelected(null);
+  };
+
+  const closeChat = () => {
+    if (window.history.state?.nursegoOverlay === 'chat') {
+      window.history.back();
+    } else {
+      setIsOpen(false);
+    }
   };
 
   const activeName = selected?.counterpart_name || (role === 'patient' ? 'Perawat' : 'Pasien');
@@ -105,7 +132,7 @@ export const GlobalChatLauncher: React.FC = () => {
           <button
             type="button"
             aria-label="Tutup jendela chat"
-            onClick={() => setIsOpen(false)}
+            onClick={closeChat}
             className="absolute inset-0 bg-slate-950/20 pointer-events-auto"
           />
           <section
