@@ -11,7 +11,6 @@ import { useAuth } from '../../context/AuthContext';
 import { PasswordInput } from '../common/PasswordInput';
 import {
   User,
-  Fingerprint,
   Lock,
   Fingerprint,
   Mail,
