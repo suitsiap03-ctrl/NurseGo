@@ -1,33 +1,6 @@
-/**
- * Interactive Responsive Trend Charts for NurseGo powered by Recharts
- *
- * Supports:
- * - Tekanan Darah (Sistolik & Diastolik)
- * - Suhu Tubuh (°C)
- * - Denyut Nadi (bpm)
- * - Frekuensi Pernapasan (x/menit)
- * - Saturasi Oksigen (SpO2 %)
- * - Skala Nyeri (0 - 10)
- *
- * Range filters: 7 Hari, 14 Hari, 30 Hari, Semua Data
- */
-
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { VitalSignRecord, PainRecord } from '../../types/database';
 import { HeartPulse, Activity, Thermometer, Flame, Wind, Droplets } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ReferenceLine,
-} from 'recharts';
 
 interface MetricChartProps {
   vitals: VitalSignRecord[];
@@ -37,29 +10,208 @@ interface MetricChartProps {
 
 type TimeRange = '7' | '14' | '30' | 'all';
 type MetricKey = 'bp' | 'temp' | 'pulse' | 'resp' | 'spo2' | 'pain';
+type ChartPoint = {
+  id: string;
+  label: string;
+  fullDate: string;
+  values: Record<string, number | null>;
+};
+type ChartSeries = { key: string; label: string; color: string };
 
-function buildAxisFormatter(timestamps: string[]) {
-  const dayKeys = new Set<string>();
-  let hasDuplicateDay = false;
-  for (const iso of timestamps) {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) continue;
-    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-    if (dayKeys.has(key)) {
-      hasDuplicateDay = true;
-      break;
+const toNumber = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const formatDate = (iso: string, includeTime = false) => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '-';
+  const day = date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+  return includeTime
+    ? day + ' ' + date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+    : day;
+};
+
+const formatFullDate = (iso: string) => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Waktu tidak tersedia';
+  return date.toLocaleString('id-ID', {
+    day: 'numeric', month: 'long', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+};
+
+function ResponsiveTrendChart({
+  data,
+  series,
+  min,
+  max,
+  unit,
+  referenceLines = [],
+  decimals = 0,
+}: {
+  data: ChartPoint[];
+  series: ChartSeries[];
+  min: number;
+  max: number;
+  unit: string;
+  referenceLines?: Array<{ value: number; label: string; color: string }>;
+  decimals?: number;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(640);
+  const [selected, setSelected] = useState<number | null>(null);
+
+  useEffect(() => {
+    const node = containerRef.current;
+    if (!node) return;
+    const update = () => {
+      const nextWidth = Math.floor(node.getBoundingClientRect().width);
+      if (nextWidth > 0) setWidth(nextWidth);
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update);
+      return () => window.removeEventListener('resize', update);
     }
-    dayKeys.add(key);
-  }
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
-  return (iso: string) => {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return '-';
-    const datePart = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
-    if (!hasDuplicateDay) return datePart;
-    const timePart = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    return `${datePart} ${timePart}`;
+  useEffect(() => {
+    setSelected(null);
+  }, [data]);
+
+  const chartHeight = 270;
+  const left = 48;
+  const right = Math.max(left + 100, width - 16);
+  const top = 18;
+  const bottom = 218;
+  const safeRange = max > min ? max - min : 1;
+  const xAt = (index: number) =>
+    data.length <= 1 ? (left + right) / 2 : left + (index * (right - left)) / (data.length - 1);
+  const yAt = (value: number) => bottom - ((value - min) / safeRange) * (bottom - top);
+  const ticks = Array.from({ length: 5 }, (_, index) => max - (safeRange * index) / 4);
+  const formatTick = (value: number) => decimals > 0 ? value.toFixed(decimals) : String(Math.round(value));
+
+  const pathFor = (key: string) => {
+    let path = '';
+    let drawing = false;
+    data.forEach((point, index) => {
+      const value = point.values[key];
+      if (value === null || value === undefined || !Number.isFinite(value)) {
+        drawing = false;
+        return;
+      }
+      path += (drawing ? ' L ' : ' M ') + xAt(index) + ' ' + yAt(value);
+      drawing = true;
+    });
+    return path.trim();
   };
+
+  const labelIndexes = data.length <= 5
+    ? data.map((_, index) => index)
+    : Array.from(new Set([0, Math.round((data.length - 1) / 2), data.length - 1]));
+
+  return (
+    <div ref={containerRef} className="w-full min-w-0">
+      <svg
+        viewBox={'0 0 ' + width + ' ' + chartHeight}
+        role="img"
+        aria-label="Grafik perkembangan hasil pemantauan"
+        className="block w-full h-[250px] sm:h-[270px] overflow-visible"
+      >
+        {ticks.map((tick, index) => {
+          const y = top + (index * (bottom - top)) / 4;
+          return (
+            <g key={'tick-' + index}>
+              <line x1={left} x2={right} y1={y} y2={y} stroke="#e2e8f0" strokeDasharray="4 4" />
+              <text x={left - 8} y={y + 4} textAnchor="end" fontSize="11" fill="#64748b">
+                {formatTick(tick)}
+              </text>
+            </g>
+          );
+        })}
+
+        {referenceLines.filter((line) => line.value >= min && line.value <= max).map((line) => (
+          <g key={line.label}>
+            <line x1={left} x2={right} y1={yAt(line.value)} y2={yAt(line.value)}
+              stroke={line.color} strokeDasharray="5 4" strokeWidth="1.5" />
+            <text x={right - 2} y={Math.max(top + 11, yAt(line.value) - 5)}
+              textAnchor="end" fontSize="10" fill={line.color}>{line.label}</text>
+          </g>
+        ))}
+
+        {series.map((item) => (
+          <path key={item.key} d={pathFor(item.key)} fill="none" stroke={item.color}
+            strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"
+            className="nursego-patient-chart-line" />
+        ))}
+
+        {data.map((point, index) => (
+          <g key={point.id}>
+            {series.map((item) => {
+              const value = point.values[item.key];
+              if (value === null || value === undefined || !Number.isFinite(value)) return null;
+              return (
+                <circle key={item.key} cx={xAt(index)} cy={yAt(value)}
+                  r={selected === index ? 6 : 4.2} fill={item.color} stroke="#fff" strokeWidth="2"
+                  role="button" tabIndex={0}
+                  aria-label={point.fullDate + ', ' + item.label + ': ' + value + ' ' + unit}
+                  onClick={() => setSelected(index)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      setSelected(index);
+                    }
+                  }}
+                  style={{ cursor: 'pointer', outline: 'none' }}>
+                  <title>{point.fullDate}: {item.label} {value} {unit}</title>
+                </circle>
+              );
+            })}
+          </g>
+        ))}
+
+        {labelIndexes.map((index) => (
+          <text key={'date-' + index} x={xAt(index)} y="244" textAnchor="middle"
+            fontSize="10" fill="#64748b">{data[index].label}</text>
+        ))}
+      </svg>
+
+      <div className="mt-1 flex flex-wrap justify-center gap-x-5 gap-y-2 text-[11px] text-slate-600">
+        {series.map((item) => (
+          <span key={item.key} className="inline-flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+            {item.label}
+          </span>
+        ))}
+      </div>
+
+      {selected !== null && data[selected] && (
+        <div className="mt-3 rounded-lg border border-teal-100 bg-white px-3 py-2 text-xs">
+          <div className="mb-1 font-semibold text-slate-700">{data[selected].fullDate}</div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {series.map((item) => {
+              const value = data[selected].values[item.key];
+              return value === null || value === undefined ? null : (
+                <span key={item.key} className="tabular-nums text-slate-600">
+                  <span className="font-semibold" style={{ color: item.color }}>{item.label}:</span> {value} {unit}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <style>{`
+        @keyframes nursegoPatientLine { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+        .nursego-patient-chart-line { pathLength: 1; animation: nursegoPatientLine 1.1s ease-out both; }
+        @media (prefers-reduced-motion: reduce) { .nursego-patient-chart-line { animation: none; } }
+      `}</style>
+    </div>
+  );
 }
 
 export const MetricChartsView: React.FC<MetricChartProps> = ({
@@ -70,460 +222,209 @@ export const MetricChartsView: React.FC<MetricChartProps> = ({
   const [timeRange, setTimeRange] = useState<TimeRange>('14');
   const [selectedMetric, setSelectedMetric] = useState<MetricKey>('bp');
 
-  const filterByDate = (dateStr: string) => {
-    if (timeRange === 'all') return true;
-    const daysLimit = Number(timeRange);
-    const diffDays = (Date.now() - new Date(dateStr).getTime()) / (1000 * 60 * 60 * 24);
-    return diffDays <= daysLimit;
+  const filteredVitals = useMemo(() => {
+    const now = Date.now();
+    const limit = timeRange === 'all' ? 0 : Number(timeRange) * 86400000;
+    return [...vitals]
+      .filter((record) => {
+        const timestamp = new Date(record.recorded_at).getTime();
+        return Number.isFinite(timestamp) && timestamp <= now &&
+          (timeRange === 'all' || now - timestamp <= limit);
+      })
+      .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime());
+  }, [vitals, timeRange]);
+
+  const filteredPain = useMemo(() => {
+    const now = Date.now();
+    const limit = timeRange === 'all' ? 0 : Number(timeRange) * 86400000;
+    return [...painRecords]
+      .filter((record) => {
+        const timestamp = new Date(record.recorded_at).getTime();
+        return Number.isFinite(timestamp) && timestamp <= now &&
+          (timeRange === 'all' || now - timestamp <= limit);
+      })
+      .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime());
+  }, [painRecords, timeRange]);
+
+  const rangeLabel = timeRange === 'all' ? 'seluruh riwayat' : timeRange + ' hari terakhir';
+
+  const singleConfig = {
+    temp: {
+      key: 'body_temperature' as const, label: 'Suhu Tubuh', unit: '°C', color: '#f97316',
+      target: '36,5–37,5 °C', pad: 0.5, floor: 34, ceiling: 41, reference: 37.8, decimals: 1,
+    },
+    pulse: {
+      key: 'heart_rate' as const, label: 'Denyut Nadi', unit: 'bpm', color: '#e11d48',
+      target: '60–100 bpm', pad: 8, floor: 40, ceiling: 180, reference: 100, decimals: 0,
+    },
+    resp: {
+      key: 'respiratory_rate' as const, label: 'Frekuensi Napas', unit: 'x/menit', color: '#0284c7',
+      target: '12–20 x/menit', pad: 3, floor: 8, ceiling: 40, reference: 22, decimals: 0,
+    },
+    spo2: {
+      key: 'oxygen_saturation' as const, label: 'Saturasi Oksigen (SpO₂)', unit: '%', color: '#10b981',
+      target: '95–100%', pad: 2, floor: 80, ceiling: 100, reference: 94, decimals: 0,
+    },
   };
 
-  const filteredVitals = useMemo(
-    () =>
-      [...vitals]
-        .filter((v) => filterByDate(v.recorded_at))
-        .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime()),
-    [vitals, timeRange]
+  const renderEmpty = (message: string) => (
+    <div className="flex min-h-[250px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-5 text-center text-xs text-slate-500">
+      <HeartPulse className="mb-2 h-8 w-8 text-slate-300" />
+      <span>{message}</span>
+    </div>
   );
-
-  const filteredPain = useMemo(
-    () =>
-      [...painRecords]
-        .filter((p) => filterByDate(p.recorded_at))
-        .sort((a, b) => new Date(a.recorded_at).getTime() - new Date(b.recorded_at).getTime()),
-    [painRecords, timeRange]
-  );
-
-  const formatTooltipDate = (iso: string) => {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return '-';
-    return `${d.toLocaleDateString('id-ID', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    })} · ${d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`;
-  };
-
-  const rangeLabel = timeRange === 'all' ? 'seluruh riwayat' : `${timeRange} hari terakhir`;
 
   const renderChartBody = () => {
     if (selectedMetric === 'pain') {
-      if (filteredPain.length === 0) {
-        return (
-          <div className="h-[260px] flex flex-col items-center justify-center text-xs text-slate-400 bg-slate-50/70 rounded-xl border border-dashed border-slate-200 p-4 text-center">
-            <Flame className="w-8 h-8 text-slate-300 mb-2" />
-            <span>Belum ada data pemantauan nyeri pada {rangeLabel}.</span>
-          </div>
-        );
-      }
-
-      const formatAxisDate = buildAxisFormatter(filteredPain.map((p) => p.recorded_at));
-      const data = filteredPain.map((p) => ({
-        date: formatAxisDate(p.recorded_at),
-        fullDate: formatTooltipDate(p.recorded_at),
-        pain: Number(p.pain_scale),
-        location: p.location,
+      const valid = filteredPain
+        .map((record) => ({ record, value: toNumber(record.pain_scale) }))
+        .filter((item): item is { record: PainRecord; value: number } => item.value !== null && item.value >= 0 && item.value <= 10);
+      if (valid.length === 0) return renderEmpty('Belum ada data pemantauan nyeri pada ' + rangeLabel + '.');
+      const data: ChartPoint[] = valid.map(({ record, value }, index) => ({
+        id: record.id || String(index),
+        label: formatDate(record.recorded_at),
+        fullDate: formatFullDate(record.recorded_at),
+        values: { pain: value },
       }));
-
-      const avg = (filteredPain.reduce((a, b) => a + Number(b.pain_scale), 0) / filteredPain.length).toFixed(1);
-
+      const average = (valid.reduce((sum, item) => sum + item.value, 0) / valid.length).toFixed(1);
       return (
-        <div className="space-y-3 min-w-0">
-          <div className="h-[270px] sm:h-[310px] w-full min-w-0 bg-slate-50/50 rounded-xl p-2 sm:p-4 border border-slate-200">
-            <div className="w-full h-full min-w-0 [&_svg]:!w-full [&_svg]:!h-full">
-              <AreaChart width={720} height={270} data={data} margin={{ top: 14, right: 16, left: 0, bottom: 4 }}>
-                <defs>
-                  <linearGradient id="painGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0d9488" stopOpacity={0.28} />
-                    <stop offset="95%" stopColor="#0d9488" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                  minTickGap={16}
-                  tickMargin={6}
-                />
-                <YAxis
-                  width={36}
-                  domain={[0, 10]}
-                  ticks={[0, 2, 4, 6, 8, 10]}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: '10px',
-                    border: '1px solid #e2e8f0',
-                    fontSize: '12px',
-                  }}
-                  labelFormatter={(_, payload) => payload?.[0]?.payload?.fullDate || ''}
-                  formatter={(value: any) => [`${value} / 10`, 'Skala Nyeri']}
-                />
-                <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '4px' }} />
-                <ReferenceLine
-                  y={6}
-                  stroke="#f59e0b"
-                  strokeDasharray="4 4"
-                  label={{ value: 'Sedang-Berat (6)', position: 'insideTopRight', fontSize: 10, fill: '#b45309' }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="pain"
-                  name="Skala Nyeri (0–10)"
-                  stroke="#0d9488"
-                  strokeWidth={2.5}
-                  fill="url(#painGrad)"
-                  dot={{ r: 4, fill: '#0f766e', stroke: '#fff', strokeWidth: 1.5 }}
-                  activeDot={{ r: 6 }}
-                />
-              </AreaChart>
-            </div>
+        <div className="space-y-3">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-2 sm:p-4">
+            <ResponsiveTrendChart data={data} series={[{ key: 'pain', label: 'Skala Nyeri', color: '#0d9488' }]}
+              min={0} max={10} unit='/10' referenceLines={[{ value: 6, label: 'Skala 6', color: '#d97706' }]} />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-white p-3 rounded-lg border border-slate-200">
-            <span>Panduan: 0 Bebas Nyeri · 1–3 Ringan · 4–6 Sedang · 7–10 Berat</span>
-            <span className="font-bold text-teal-800 tabular-nums">Rata-rata: {avg}/10</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-600">
+            <span>Panduan: 0 bebas nyeri · 1–3 ringan · 4–6 sedang · 7–10 berat</span>
+            <span className="font-bold tabular-nums text-teal-800">Rata-rata: {average}/10</span>
           </div>
         </div>
       );
     }
 
-    if (filteredVitals.length === 0) {
-      return (
-        <div className="h-[260px] flex flex-col items-center justify-center text-xs text-slate-400 bg-slate-50/70 rounded-xl border border-dashed border-slate-200 p-4 text-center">
-          <HeartPulse className="w-8 h-8 text-slate-300 mb-2" />
-          <span>Belum ada data tanda vital pada {rangeLabel}.</span>
-        </div>
-      );
-    }
-
-    const formatAxisDate = buildAxisFormatter(filteredVitals.map((v) => v.recorded_at));
+    if (filteredVitals.length === 0) return renderEmpty('Belum ada data tanda vital pada ' + rangeLabel + '.');
 
     if (selectedMetric === 'bp') {
-      const data = filteredVitals.map((v) => ({
-        date: formatAxisDate(v.recorded_at),
-        fullDate: formatTooltipDate(v.recorded_at),
-        systolic: Number(v.systolic_bp),
-        diastolic: Number(v.diastolic_bp),
-      }));
-      const latest = filteredVitals[filteredVitals.length - 1];
-      const allBpValues = data.flatMap((d) => [d.systolic, d.diastolic]).filter((n) => Number.isFinite(n));
-      const minBp = Math.max(40, Math.floor((Math.min(...allBpValues) - 10) / 10) * 10);
-      const maxBp = Math.min(220, Math.ceil((Math.max(...allBpValues, 145) + 10) / 10) * 10);
-
+      const data: ChartPoint[] = filteredVitals.map((record, index) => ({
+        id: record.id || String(index),
+        label: formatDate(record.recorded_at),
+        fullDate: formatFullDate(record.recorded_at),
+        values: {
+          systolic: toNumber(record.systolic_bp),
+          diastolic: toNumber(record.diastolic_bp),
+        },
+      })).filter((point) => point.values.systolic !== null || point.values.diastolic !== null);
+      if (data.length === 0) return renderEmpty('Belum ada data tekanan darah pada ' + rangeLabel + '.');
+      const values = data.flatMap((point) => [point.values.systolic, point.values.diastolic])
+        .filter((value): value is number => value !== null);
+      const min = Math.max(40, Math.floor((Math.min(...values) - 10) / 10) * 10);
+      const max = Math.min(240, Math.ceil((Math.max(...values) + 10) / 10) * 10);
+      const latest = data[data.length - 1];
       return (
-        <div className="space-y-3 min-w-0">
-          <div className="h-[270px] sm:h-[310px] w-full min-w-0 bg-slate-50/50 rounded-xl p-2 sm:p-4 border border-slate-200">
-            <div className="w-full h-full min-w-0 [&_svg]:!w-full [&_svg]:!h-full">
-              <LineChart width={720} height={270} data={data} margin={{ top: 14, right: 16, left: 0, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                  minTickGap={16}
-                  tickMargin={6}
-                />
-                <YAxis
-                  width={40}
-                  domain={[minBp, maxBp]}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: '10px',
-                    border: '1px solid #e2e8f0',
-                    fontSize: '12px',
-                  }}
-                  labelFormatter={(_, payload) => payload?.[0]?.payload?.fullDate || ''}
-                  formatter={(value: any, name: any) => [`${value} mmHg`, String(name ?? '')]}
-                />
-                <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '4px' }} />
-                <ReferenceLine
-                  y={140}
-                  stroke="#f43f5e"
-                  strokeDasharray="3 3"
-                  label={{ value: 'Batas 140', position: 'insideTopRight', fontSize: 10, fill: '#e11d48' }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="systolic"
-                  name="Sistolik (mmHg)"
-                  stroke="#0d9488"
-                  strokeWidth={2.5}
-                  dot={{ r: 4, fill: '#0d9488', stroke: '#fff', strokeWidth: 1.5 }}
-                  activeDot={{ r: 6 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="diastolic"
-                  name="Diastolik (mmHg)"
-                  stroke="#3b82f6"
-                  strokeWidth={2}
-                  strokeDasharray="4 2"
-                  dot={{ r: 3.5, fill: '#3b82f6', stroke: '#fff', strokeWidth: 1.5 }}
-                  activeDot={{ r: 5 }}
-                />
-              </LineChart>
-            </div>
+        <div className="space-y-3">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-2 sm:p-4">
+            <ResponsiveTrendChart data={data}
+              series={[
+                { key: 'systolic', label: 'Sistolik', color: '#0d9488' },
+                { key: 'diastolic', label: 'Diastolik', color: '#3b82f6' },
+              ]}
+              min={min} max={Math.max(min + 20, max)} unit='mmHg'
+              referenceLines={[{ value: 140, label: '140 mmHg', color: '#e11d48' }]} />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-white p-3 rounded-lg border border-slate-200">
-            <span>Target normal klinis: 100/60 – 129/84 mmHg</span>
-            <span className="font-bold text-slate-900 tabular-nums">
-              Terakhir: {latest.systolic_bp}/{latest.diastolic_bp} mmHg
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-600">
+            <span>Rentang acuan umum: sekitar 100/60–129/84 mmHg</span>
+            <span className="font-bold tabular-nums text-slate-900">
+              Terakhir: {latest.values.systolic ?? '—'}/{latest.values.diastolic ?? '—'} mmHg
             </span>
           </div>
         </div>
       );
     }
 
-    const singleConfig: Record<
-      'temp' | 'pulse' | 'resp' | 'spo2',
-      {
-        key: keyof VitalSignRecord;
-        label: string;
-        unit: string;
-        color: string;
-        target: string;
-        pad: number;
-        minFloor: number;
-        maxCeil: number;
-        refHigh?: number;
-        refLow?: number;
-      }
-    > = {
-      temp: {
-        key: 'body_temperature',
-        label: 'Suhu Tubuh',
-        unit: '°C',
-        color: '#f97316',
-        target: '36.5 – 37.5 °C',
-        pad: 0.5,
-        minFloor: 34,
-        maxCeil: 41,
-        refHigh: 37.8,
-      },
-      pulse: {
-        key: 'heart_rate',
-        label: 'Denyut Nadi',
-        unit: 'bpm',
-        color: '#e11d48',
-        target: '60 – 100 bpm',
-        pad: 8,
-        minFloor: 40,
-        maxCeil: 180,
-        refHigh: 100,
-      },
-      resp: {
-        key: 'respiratory_rate',
-        label: 'Frekuensi Napas',
-        unit: 'x/mnt',
-        color: '#0284c7',
-        target: '12 – 20 x/menit',
-        pad: 3,
-        minFloor: 8,
-        maxCeil: 40,
-        refHigh: 22,
-      },
-      spo2: {
-        key: 'oxygen_saturation',
-        label: 'Saturasi Oksigen (SpO2)',
-        unit: '%',
-        color: '#10b981',
-        target: '95 – 100 %',
-        pad: 2,
-        minFloor: 80,
-        maxCeil: 100,
-        refLow: 94,
-      },
-    };
+    const config = singleConfig[selectedMetric];
+    const data: ChartPoint[] = filteredVitals.map((record, index) => ({
+      id: record.id || String(index),
+      label: formatDate(record.recorded_at),
+      fullDate: formatFullDate(record.recorded_at),
+      values: { value: toNumber(record[config.key]) },
+    })).filter((point) => point.values.value !== null);
+    if (data.length === 0) return renderEmpty('Belum ada data ' + config.label.toLowerCase() + ' pada ' + rangeLabel + '.');
 
-    const cfg = singleConfig[selectedMetric];
-    const data = filteredVitals.map((v) => ({
-      date: formatAxisDate(v.recorded_at),
-      fullDate: formatTooltipDate(v.recorded_at),
-      val: Number(v[cfg.key]),
-    }));
-    const latest = filteredVitals[filteredVitals.length - 1];
-    const vals = data.map((d) => d.val).filter((n) => Number.isFinite(n));
-    const minRef = cfg.refLow ?? Math.min(...vals);
-    const maxRef = cfg.refHigh ?? Math.max(...vals);
-    const domainMin = Math.max(cfg.minFloor, Number((Math.min(...vals, minRef) - cfg.pad).toFixed(1)));
-    const domainMax = Math.min(cfg.maxCeil, Number((Math.max(...vals, maxRef) + cfg.pad).toFixed(1)));
+    const values = data.map((point) => point.values.value as number);
+    const min = Math.max(config.floor, Number((Math.min(...values, config.reference) - config.pad).toFixed(config.decimals)));
+    const max = Math.min(config.ceiling, Number((Math.max(...values, config.reference) + config.pad).toFixed(config.decimals)));
+    const latestValue = values[values.length - 1];
 
     return (
-      <div className="space-y-3 min-w-0">
-        <div className="h-[270px] sm:h-[310px] w-full min-w-0 bg-slate-50/50 rounded-xl p-2 sm:p-4 border border-slate-200">
-          <div className="w-full h-full min-w-0 [&_svg]:!w-full [&_svg]:!h-full">
-            <LineChart width={720} height={270} data={data} margin={{ top: 14, right: 16, left: 0, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis
-                dataKey="date"
-                tick={{ fontSize: 11, fill: '#64748b' }}
-                minTickGap={16}
-                tickMargin={6}
-              />
-              <YAxis
-                width={42}
-                domain={[domainMin, domainMax]}
-                tick={{ fontSize: 11, fill: '#64748b' }}
-              />
-              <Tooltip
-                contentStyle={{
-                  borderRadius: '10px',
-                  border: '1px solid #e2e8f0',
-                  fontSize: '12px',
-                }}
-                labelFormatter={(_, payload) => payload?.[0]?.payload?.fullDate || ''}
-                formatter={(value: any) => [`${value} ${cfg.unit}`, cfg.label]}
-              />
-              <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '4px' }} />
-              {cfg.refHigh && (
-                <ReferenceLine y={cfg.refHigh} stroke="#f59e0b" strokeDasharray="4 4" />
-              )}
-              {cfg.refLow && (
-                <ReferenceLine y={cfg.refLow} stroke="#ef4444" strokeDasharray="4 4" />
-              )}
-              <Line
-                type="monotone"
-                dataKey="val"
-                name={`${cfg.label} (${cfg.unit})`}
-                stroke={cfg.color}
-                strokeWidth={2.5}
-                dot={{ r: 4, fill: cfg.color, stroke: '#fff', strokeWidth: 1.5 }}
-                activeDot={{ r: 6 }}
-              />
-            </LineChart>
-          </div>
+      <div className="space-y-3">
+        <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-2 sm:p-4">
+          <ResponsiveTrendChart data={data}
+            series={[{ key: 'value', label: config.label, color: config.color }]}
+            min={min} max={Math.max(min + (config.decimals ? 0.5 : 2), max)} unit={config.unit}
+            decimals={config.decimals}
+            referenceLines={[{ value: config.reference, label: 'Batas acuan', color: '#d97706' }]} />
         </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-white p-3 rounded-lg border border-slate-200">
-          <span>
-            Rentang Normal Klinis: <strong className="text-slate-800">{cfg.target}</strong>
-          </span>
-          <span className="font-bold text-slate-900 tabular-nums">
-            Nilai Terakhir: {String(latest[cfg.key])} {cfg.unit}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-600">
+          <span>Rentang acuan: <strong className="text-slate-800">{config.target}</strong></span>
+          <span className="font-bold tabular-nums text-slate-900">Terakhir: {latestValue} {config.unit}</span>
         </div>
       </div>
     );
   };
 
+  const metricButtons: Array<{ id: MetricKey; label: string; icon: React.ElementType; active: string }> = [
+    { id: 'bp', label: 'Tekanan Darah', icon: HeartPulse, active: 'border-teal-500 bg-teal-50 text-teal-900' },
+    { id: 'temp', label: 'Suhu Tubuh', icon: Thermometer, active: 'border-orange-500 bg-orange-50 text-orange-900' },
+    { id: 'pulse', label: 'Denyut Nadi', icon: Activity, active: 'border-rose-500 bg-rose-50 text-rose-900' },
+    { id: 'resp', label: 'Pernapasan', icon: Wind, active: 'border-blue-500 bg-blue-50 text-blue-900' },
+    { id: 'spo2', label: 'SpO₂', icon: Droplets, active: 'border-emerald-500 bg-emerald-50 text-emerald-900' },
+    { id: 'pain', label: 'Skala Nyeri', icon: Flame, active: 'border-teal-500 bg-teal-50 text-teal-900' },
+  ];
+
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 space-y-5 min-w-0">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-        <div>
-          <h3 className="font-bold text-sm text-slate-900">
+    <section className="w-full min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
+      <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold text-slate-900">
             {isPatientView ? 'Grafik Perkembangan Pemulihan Anda' : 'Grafik Pemantauan Parameter Klinis'}
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Arahkan kursor atau ketuk titik data untuk melihat rincian waktu dan nilai pengukuran.
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+            Pilih titik pada grafik untuk melihat waktu dan nilai pengukuran.
           </p>
         </div>
-
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg self-start sm:self-center">
-          {(
-            [
-              { id: '7', label: '7 Hari' },
-              { id: '14', label: '14 Hari' },
-              { id: '30', label: '30 Hari' },
-              { id: 'all', label: 'Semua' },
-            ] as const
-          ).map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => setTimeRange(r.id)}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
-                timeRange === r.id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {r.label}
+        <div className="flex w-full items-center gap-1 rounded-lg bg-slate-100 p-1 sm:w-auto">
+          {([
+            { id: '7', label: '7 Hari' },
+            { id: '14', label: '14 Hari' },
+            { id: '30', label: '30 Hari' },
+            { id: 'all', label: 'Semua' },
+          ] as const).map((range) => (
+            <button key={range.id} type="button" onClick={() => setTimeRange(range.id)}
+              aria-pressed={timeRange === range.id}
+              className={'flex-1 rounded-md px-2 py-2 text-[11px] font-semibold transition-colors sm:flex-none ' +
+                (timeRange === range.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900')}>
+              {range.label}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Metric Selector */}
-      <div className="flex gap-2 overflow-x-auto pb-1 text-xs font-medium">
-        <button
-          type="button"
-          onClick={() => setSelectedMetric('bp')}
-          className={`px-3 py-1.5 rounded-lg border whitespace-nowrap transition-colors flex items-center gap-1.5 ${
-            selectedMetric === 'bp'
-              ? 'bg-teal-50 border-teal-500 text-teal-900 font-bold'
-              : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <HeartPulse className="w-3.5 h-3.5 text-teal-600" />
-          <span>Tekanan Darah</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSelectedMetric('temp')}
-          className={`px-3 py-1.5 rounded-lg border whitespace-nowrap transition-colors flex items-center gap-1.5 ${
-            selectedMetric === 'temp'
-              ? 'bg-orange-50 border-orange-500 text-orange-900 font-bold'
-              : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <Thermometer className="w-3.5 h-3.5 text-orange-600" />
-          <span>Suhu Tubuh</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSelectedMetric('pulse')}
-          className={`px-3 py-1.5 rounded-lg border whitespace-nowrap transition-colors flex items-center gap-1.5 ${
-            selectedMetric === 'pulse'
-              ? 'bg-rose-50 border-rose-500 text-rose-900 font-bold'
-              : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <Activity className="w-3.5 h-3.5 text-rose-600" />
-          <span>Denyut Nadi</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSelectedMetric('resp')}
-          className={`px-3 py-1.5 rounded-lg border whitespace-nowrap transition-colors flex items-center gap-1.5 ${
-            selectedMetric === 'resp'
-              ? 'bg-blue-50 border-blue-500 text-blue-900 font-bold'
-              : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <Wind className="w-3.5 h-3.5 text-blue-600" />
-          <span>Pernapasan</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSelectedMetric('spo2')}
-          className={`px-3 py-1.5 rounded-lg border whitespace-nowrap transition-colors flex items-center gap-1.5 ${
-            selectedMetric === 'spo2'
-              ? 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold'
-              : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <Droplets className="w-3.5 h-3.5 text-emerald-600" />
-          <span>SpO2</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSelectedMetric('pain')}
-          className={`px-3 py-1.5 rounded-lg border whitespace-nowrap transition-colors flex items-center gap-1.5 ${
-            selectedMetric === 'pain'
-              ? 'bg-teal-50 border-teal-500 text-teal-900 font-bold'
-              : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <Flame className="w-3.5 h-3.5 text-teal-600" />
-          <span>Skala Nyeri</span>
-        </button>
+      <div className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-2">
+        {metricButtons.map((item) => {
+          const Icon = item.icon;
+          const active = selectedMetric === item.id;
+          return (
+            <button key={item.id} type="button" onClick={() => setSelectedMetric(item.id)}
+              aria-pressed={active}
+              className={'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-[11px] font-semibold transition-colors ' +
+                (active ? item.active : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100')}>
+              <Icon className="h-3.5 w-3.5" />
+              {item.label}
+            </button>
+          );
+        })}
       </div>
 
       {renderChartBody()}
-    </div>
+    </section>
   );
 };
