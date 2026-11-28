@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/common/Navbar';
 import { WelcomeScreen } from './components/common/WelcomeScreen';
@@ -124,6 +124,8 @@ const MainAppContent: React.FC = () => {
   const [isAddPatientOpen, setIsAddPatientOpen] = useState<boolean>(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState<boolean>(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const lastHistorySnapshotRef = useRef<string>('');
+  const navigationIdentity = user?.id && role ? `${user.id}:${role}` : '';
 
   // Restore the last open screen for this signed-in account after refresh/reopen.
   useEffect(() => {
@@ -177,6 +179,90 @@ const MainAppContent: React.FC = () => {
       console.warn('Tidak dapat menyimpan halaman terakhir NurseGo:', error);
     }
   }, [restoredNavigationKey, user?.id, role, currentTab, selectedPatientId, selectedPatientSubtab, selectedCareSubtab]);
+
+  // Keep Android system/browser back gestures inside the app navigation.
+  // A fresh session starts with a sensible parent screen behind the restored view.
+  useEffect(() => {
+    if (!navigationIdentity || restoredNavigationKey !== `nursego:last-view:${user?.id}:${role}`) return;
+
+    const makeSnapshot = (tab: string, patientId: string | null, patientSubtab?: string, careSubtab?: string) => ({
+      nursegoNavigation: true,
+      identity: navigationIdentity,
+      currentTab: tab,
+      selectedPatientId: patientId,
+      selectedPatientSubtab: patientSubtab,
+      selectedCareSubtab: careSubtab,
+    });
+    const currentState = makeSnapshot(currentTab, selectedPatientId, selectedPatientSubtab, selectedCareSubtab);
+    const currentKey = JSON.stringify(currentState);
+
+    // Replace the current document entry with the parent view, then place the
+    // restored page above it so one Android back gesture returns to the app menu.
+    const parentState = currentTab === 'pasien' && selectedPatientId
+      ? makeSnapshot('pasien', null)
+      : makeSnapshot('beranda', null);
+    window.history.replaceState(parentState, '', window.location.href);
+    if (JSON.stringify(parentState) !== currentKey) {
+      window.history.pushState(currentState, '', window.location.href);
+    }
+    lastHistorySnapshotRef.current = currentKey;
+
+    const handlePopState = (event: PopStateEvent) => {
+      const state = event.state;
+      if (state?.nursegoNavigation && state.identity === navigationIdentity) {
+        const restored = makeSnapshot(
+          typeof state.currentTab === 'string' ? state.currentTab : 'beranda',
+          typeof state.selectedPatientId === 'string' ? state.selectedPatientId : null,
+          typeof state.selectedPatientSubtab === 'string' ? state.selectedPatientSubtab : undefined,
+          typeof state.selectedCareSubtab === 'string' ? state.selectedCareSubtab : undefined
+        );
+        lastHistorySnapshotRef.current = JSON.stringify(restored);
+        setCurrentTab(restored.currentTab);
+        setSelectedPatientId(restored.selectedPatientId);
+        setSelectedPatientSubtab(restored.selectedPatientSubtab);
+        setSelectedCareSubtab(restored.selectedCareSubtab);
+        setIsNotificationOpen(false);
+        return;
+      }
+
+      // If the browser reaches an entry outside NurseGo while a user is inside
+      // a section, keep the gesture in the app and return to its home screen.
+      const homeState = makeSnapshot('beranda', null);
+      window.history.pushState(homeState, '', window.location.href);
+      lastHistorySnapshotRef.current = JSON.stringify(homeState);
+      setCurrentTab('beranda');
+      setSelectedPatientId(null);
+      setSelectedPatientSubtab(undefined);
+      setSelectedCareSubtab(undefined);
+      setIsNotificationOpen(false);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  // Initialize once per authenticated account/portal after its saved page is restored.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigationIdentity, restoredNavigationKey]);
+
+  // Each in-app navigation becomes a browser history entry, enabling Android swipe-back.
+  useEffect(() => {
+    if (!navigationIdentity || restoredNavigationKey !== `nursego:last-view:${user?.id}:${role}`) return;
+    const snapshot = {
+      nursegoNavigation: true,
+      identity: navigationIdentity,
+      currentTab,
+      selectedPatientId,
+      selectedPatientSubtab,
+      selectedCareSubtab,
+    };
+    const snapshotKey = JSON.stringify(snapshot);
+    if (!lastHistorySnapshotRef.current) {
+      lastHistorySnapshotRef.current = snapshotKey;
+      return;
+    }
+    if (lastHistorySnapshotRef.current === snapshotKey) return;
+    window.history.pushState(snapshot, '', window.location.href);
+    lastHistorySnapshotRef.current = snapshotKey;
+  }, [navigationIdentity, restoredNavigationKey, user?.id, role, currentTab, selectedPatientId, selectedPatientSubtab, selectedCareSubtab]);
 
   const loadNotifications = useCallback(async () => {
     if (!user || !role) {
