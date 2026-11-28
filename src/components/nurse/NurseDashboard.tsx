@@ -259,6 +259,7 @@ export const NurseDashboard: React.FC<NurseDashboardProps> = ({
       // 2. Fetch all clinical domains in parallel without artificially truncating stats/charts
       const [
         profRes,
+        patientProfileRes,
         surgRes,
         vitRes,
         painRes,
@@ -268,6 +269,7 @@ export const NurseDashboard: React.FC<NurseDashboardProps> = ({
         apptRes,
       ] = await Promise.all([
         supabase.from('profiles').select('*').in('id', patientIds),
+        supabase.from('patient_profiles').select('id, medical_record_number').in('id', patientIds),
         supabase
           .from('patient_surgeries')
           .select('*, surgery_type:surgery_types(*)')
@@ -314,9 +316,12 @@ export const NurseDashboard: React.FC<NurseDashboardProps> = ({
       const profMap = new Map<string, any>(
         (profRes.data || []).map((prof: any) => [prof.id, prof])
       );
+      const patientProfileMap = new Map<string, any>(
+        (patientProfileRes.data || []).map((profile: any) => [profile.id, profile])
+      );
 
-      if (profRes.error || surgRes.error) {
-        const msg = (profRes.error || surgRes.error)?.message;
+      if (profRes.error || patientProfileRes.error || surgRes.error) {
+        const msg = (profRes.error || patientProfileRes.error || surgRes.error)?.message;
         setActionError((prev) => prev || `Sebagian profil pasien gagal dimuat: ${msg}`);
       }
 
@@ -378,6 +383,7 @@ export const NurseDashboard: React.FC<NurseDashboardProps> = ({
 
       const mergedPatients = activeAssignments.map((r) => {
         const p = profMap.get(r.patient_id);
+        const patientProfile = patientProfileMap.get(r.patient_id);
         const surg = (surgRes.data || []).find((s: any) => s.patient_id === r.patient_id);
         const latestVit = vitalsList.find((v) => v.patient_id === r.patient_id);
         const latestPain = painList.find((v) => v.patient_id === r.patient_id);
@@ -415,6 +421,7 @@ export const NurseDashboard: React.FC<NurseDashboardProps> = ({
             `Pasien #${String(r.patient_id).slice(0, 6)}`,
           email: p?.email || r.counterpart_email || '',
           phone: p?.phone || r.counterpart_phone || '-',
+          medicalRecordNumber: patientProfile?.medical_record_number || '',
           assignedAt: r.assigned_at,
           surgery: surg,
           latestVital: latestVit,
@@ -544,6 +551,7 @@ export const NurseDashboard: React.FC<NurseDashboardProps> = ({
   const filteredPatients = patients.filter(
     (p) =>
       p.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (p.medicalRecordNumber && p.medicalRecordNumber.toLowerCase().includes(searchQuery.toLowerCase())) ||
       (p.surgery?.surgery_type?.name &&
         p.surgery.surgery_type.name.toLowerCase().includes(searchQuery.toLowerCase()))
   );
@@ -839,7 +847,7 @@ export const NurseDashboard: React.FC<NurseDashboardProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari pasien / jenis operasi..."
+                  placeholder="Cari nama, No. RM, atau jenis operasi..."
                   className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-teal-500 focus:bg-white"
                 />
               </div>
@@ -927,6 +935,9 @@ export const NurseDashboard: React.FC<NurseDashboardProps> = ({
                           )}
                         </div>
 
+                        <div className="text-[11px] text-teal-700 font-mono">
+                          No. RM: {patient.medicalRecordNumber || 'Belum diisi'}
+                        </div>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
                           <span className="font-medium text-slate-700">{surgeryName}</span>
                           {patient.surgery?.surgery_date && (
