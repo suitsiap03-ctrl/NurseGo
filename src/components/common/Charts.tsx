@@ -129,8 +129,8 @@ export const MetricChartsView: React.FC<MetricChartProps> = ({
       return (
         <div className="space-y-3 min-w-0">
           <div className="h-[270px] sm:h-[310px] w-full min-w-0 bg-slate-50/50 rounded-xl p-2 sm:p-4 border border-slate-200">
-            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
-              <AreaChart data={data} margin={{ top: 14, right: 16, left: 0, bottom: 4 }}>
+            <div className="w-full h-full min-w-0 [&_svg]:!w-full [&_svg]:!h-full">
+              <AreaChart width={720} height={270} data={data} margin={{ top: 14, right: 16, left: 0, bottom: 4 }}>
                 <defs>
                   <linearGradient id="painGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#0d9488" stopOpacity={0.28} />
@@ -177,7 +177,7 @@ export const MetricChartsView: React.FC<MetricChartProps> = ({
                   activeDot={{ r: 6 }}
                 />
               </AreaChart>
-            </ResponsiveContainer>
+            </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-white p-3 rounded-lg border border-slate-200">
             <span>Panduan: 0 Bebas Nyeri · 1–3 Ringan · 4–6 Sedang · 7–10 Berat</span>
@@ -213,8 +213,8 @@ export const MetricChartsView: React.FC<MetricChartProps> = ({
       return (
         <div className="space-y-3 min-w-0">
           <div className="h-[270px] sm:h-[310px] w-full min-w-0 bg-slate-50/50 rounded-xl p-2 sm:p-4 border border-slate-200">
-            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
-              <LineChart data={data} margin={{ top: 14, right: 16, left: 0, bottom: 4 }}>
+            <div className="w-full h-full min-w-0 [&_svg]:!w-full [&_svg]:!h-full">
+              <LineChart width={720} height={270} data={data} margin={{ top: 14, right: 16, left: 0, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis
                   dataKey="date"
@@ -263,7 +263,7 @@ export const MetricChartsView: React.FC<MetricChartProps> = ({
                   activeDot={{ r: 5 }}
                 />
               </LineChart>
-            </ResponsiveContainer>
+            </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-white p-3 rounded-lg border border-slate-200">
             <span>Target normal klinis: 100/60 – 129/84 mmHg</span>
@@ -352,8 +352,8 @@ export const MetricChartsView: React.FC<MetricChartProps> = ({
     return (
       <div className="space-y-3 min-w-0">
         <div className="h-[270px] sm:h-[310px] w-full min-w-0 bg-slate-50/50 rounded-xl p-2 sm:p-4 border border-slate-200">
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
-            <LineChart data={data} margin={{ top: 14, right: 16, left: 0, bottom: 4 }}>
+          <div className="w-full h-full min-w-0 [&_svg]:!w-full [&_svg]:!h-full">
+            <LineChart width={720} height={270} data={data} margin={{ top: 14, right: 16, left: 0, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
               <XAxis
                 dataKey="date"
@@ -392,7 +392,7 @@ export const MetricChartsView: React.FC<MetricChartProps> = ({
                 activeDot={{ r: 6 }}
               />
             </LineChart>
-          </ResponsiveContainer>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-white p-3 rounded-lg border border-slate-200">
