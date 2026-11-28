@@ -229,6 +229,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ onNavigateTa
           { table: 'patient_alerts', filter: `patient_id=eq.${user.id}` },
           { table: 'vital_sign_records', filter: `patient_id=eq.${user.id}` },
           { table: 'patient_nurse_assignments', filter: `patient_id=eq.${user.id}` },
+          { table: 'patient_profiles', filter: `id=eq.${user.id}` },
         ]
       : [],
     loadPatientData,
