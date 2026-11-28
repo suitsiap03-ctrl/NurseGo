@@ -204,12 +204,89 @@ const COMMON_DIAGNOSES: Record<string, CareDiagnosisTemplate> = {
     },
     clinicalCheck: 'Khusus ibu pasca-SC atau operasi payudara bila terdapat masalah menyusui aktual; jangan dipilih otomatis hanya karena pasien menjalani operasi.',
   },
+
+  activityIntolerance: {
+    id: 'activityIntolerance', code: 'D.0056', name: 'Intoleransi Aktivitas',
+    category: 'Aktivitas dan Istirahat',
+    diagnosisDraft: 'Intoleransi Aktivitas (D.0056) berhubungan dengan kelemahan/ketidakseimbangan antara suplai dan kebutuhan oksigen, bila didukung keluhan lelah atau respons fisiologis saat aktivitas.',
+    outcomeCode: 'L.05047', outcomeName: 'Toleransi Aktivitas — meningkat',
+    outcomeIndicators: ['Keluhan lelah menurun', 'Frekuensi nadi dan napas lebih stabil setelah aktivitas', 'Kemampuan melakukan aktivitas sehari-hari meningkat', 'Jarak atau durasi aktivitas meningkat sesuai toleransi'],
+    interventionCode: 'I.05178', interventionName: 'Manajemen Energi',
+    interventionGroups: {
+      observasi: ['Identifikasi gangguan fungsi tubuh yang menyebabkan kelelahan.', 'Monitor kelelahan fisik dan emosional serta respons nadi, napas, dan tekanan darah sebelum-sesudah aktivitas.', 'Identifikasi pola tidur dan aktivitas harian.'],
+      terapeutik: ['Atur keseimbangan aktivitas dan istirahat.', 'Bantu aktivitas perawatan diri sesuai kemampuan dan tingkatkan secara bertahap.', 'Fasilitasi latihan rentang gerak atau mobilisasi sesuai batas aman pascaoperasi.'],
+      edukasi: ['Anjurkan aktivitas bertahap dan berhenti bila timbul sesak, pusing, nyeri dada, atau kelelahan berat.', 'Ajarkan teknik menghemat energi dan menyusun prioritas aktivitas.'],
+      kolaborasi: ['Kolaborasikan program rehabilitasi atau fisioterapi bila diperlukan.'],
+    },
+    clinicalCheck: 'Jangan disamakan dengan Gangguan Mobilitas Fisik. Pilih bila aktivitas menimbulkan kelelahan atau respons fisiologis tidak adekuat; nilai anemia, nyeri, dan komplikasi lain.',
+  },
+  anxiety: {
+    id: 'anxiety', code: 'D.0080', name: 'Ansietas',
+    category: 'Psikologis',
+    diagnosisDraft: 'Ansietas (D.0080) berhubungan dengan krisis situasional/perubahan status kesehatan, bila didukung rasa khawatir, gelisah, atau tegang.',
+    outcomeCode: 'L.09093', outcomeName: 'Tingkat Ansietas — menurun',
+    outcomeIndicators: ['Verbalisasi khawatir menurun', 'Perilaku gelisah dan tegang menurun', 'Frekuensi napas dan nadi lebih stabil', 'Konsentrasi dan pola tidur membaik'],
+    interventionCode: 'I.09314', interventionName: 'Reduksi Ansietas',
+    interventionGroups: {
+      observasi: ['Identifikasi waktu, situasi, dan pemicu perubahan ansietas.', 'Monitor tanda ansietas verbal maupun nonverbal.', 'Kaji pemahaman pasien mengenai kondisi dan rencana pemulihan.'],
+      terapeutik: ['Bangun suasana terapeutik, dengarkan kekhawatiran, dan dampingi pasien bila memungkinkan.', 'Berikan kesempatan pasien mengungkapkan perasaan dan libatkan keluarga atas persetujuan pasien.'],
+      edukasi: ['Jelaskan informasi pemulihan dengan bahasa sederhana dan bertahap.', 'Ajarkan napas terkontrol atau teknik relaksasi yang dapat dilakukan pasien.'],
+      kolaborasi: ['Kolaborasikan dukungan psikologis atau terapi lain bila ansietas berat atau menetap.'],
+    },
+    clinicalCheck: 'Gunakan bila ditemukan tanda dan gejala ansietas. Rasa khawatir sesaat tanpa gangguan fungsi tidak otomatis menjadi diagnosis.',
+  },
+  sleep: {
+    id: 'sleep', code: 'D.0055', name: 'Gangguan Pola Tidur',
+    category: 'Aktivitas dan Istirahat',
+    diagnosisDraft: 'Gangguan Pola Tidur (D.0055) berhubungan dengan hambatan lingkungan/ketidaknyamanan fisik pascaoperasi, bila didukung keluhan gangguan tidur.',
+    outcomeCode: 'L.05045', outcomeName: 'Pola Tidur — membaik',
+    outcomeIndicators: ['Keluhan sulit tidur menurun', 'Keluhan sering terjaga menurun', 'Keluhan tidak puas tidur menurun', 'Pola dan durasi tidur membaik'],
+    interventionCode: 'I.05174', interventionName: 'Dukungan Tidur',
+    interventionGroups: {
+      observasi: ['Identifikasi pola, kebiasaan, dan faktor yang mengganggu tidur.', 'Kaji nyeri, sesak, kecemasan, nokturia, atau efek obat yang mengganggu tidur.'],
+      terapeutik: ['Atur pencahayaan, kebisingan, suhu, dan kenyamanan posisi tidur.', 'Kelompokkan tindakan keperawatan bila memungkinkan agar waktu istirahat tidak sering terputus.', 'Bantu mengatasi ketidaknyamanan sebelum waktu tidur.'],
+      edukasi: ['Jelaskan pentingnya tidur untuk pemulihan.', 'Anjurkan rutinitas tidur dan membatasi kafein menjelang tidur bila sesuai.'],
+      kolaborasi: ['Kolaborasikan penanganan nyeri atau gejala penyerta yang mengganggu tidur.'],
+    },
+    clinicalCheck: 'Pilih bila ada keluhan atau perubahan pola tidur yang bermakna. Cari penyebab yang dapat diperbaiki, terutama nyeri dan lingkungan.',
+  },
+  nutrition: {
+    id: 'nutrition', code: 'D.0019', name: 'Defisit Nutrisi',
+    category: 'Nutrisi dan Cairan',
+    diagnosisDraft: 'Defisit Nutrisi (D.0019) berhubungan dengan asupan tidak adekuat/peningkatan kebutuhan metabolisme, bila didukung data pengkajian nutrisi.',
+    outcomeCode: 'L.03030', outcomeName: 'Status Nutrisi — membaik',
+    outcomeIndicators: ['Porsi makan yang dihabiskan meningkat', 'Nafsu makan membaik', 'Berat badan dan indikator antropometri membaik sesuai target', 'Keluhan cepat kenyang atau mual menurun'],
+    interventionCode: 'I.03119', interventionName: 'Manajemen Nutrisi',
+    interventionGroups: {
+      observasi: ['Identifikasi status nutrisi, berat badan, perubahan berat badan, dan pola asupan.', 'Identifikasi alergi, intoleransi, preferensi makanan, serta hambatan makan.', 'Monitor asupan makanan dan minuman serta toleransi diet pascaoperasi.'],
+      terapeutik: ['Sajikan makanan sesuai diet yang diresepkan dan toleransi pasien.', 'Berikan porsi kecil tetapi sering bila sesuai.', 'Bantu perawatan mulut dan ciptakan lingkungan makan yang nyaman.'],
+      edukasi: ['Jelaskan kebutuhan protein, energi, dan cairan selama pemulihan sesuai kondisi pasien.', 'Anjurkan mengikuti diet pascaoperasi dan melaporkan mual atau kesulitan makan.'],
+      kolaborasi: ['Kolaborasikan konsultasi ahli gizi dan suplementasi nutrisi bila diindikasikan.'],
+    },
+    clinicalCheck: 'Jangan menetapkan Defisit Nutrisi hanya dari nafsu makan menurun. Perlu data asupan dan/atau indikator objektif sesuai kriteria SDKI.',
+  },
+  constipation: {
+    id: 'constipation', code: 'D.0049', name: 'Konstipasi',
+    category: 'Eliminasi',
+    diagnosisDraft: 'Konstipasi (D.0049) berhubungan dengan penurunan motilitas gastrointestinal/aktivitas fisik atau efek obat, bila didukung perubahan pola defekasi.',
+    outcomeCode: 'L.04033', outcomeName: 'Eliminasi Fekal — membaik',
+    outcomeIndicators: ['Keluhan defekasi lama dan sulit menurun', 'Mengejan dan distensi abdomen menurun', 'Konsistensi serta frekuensi feses membaik', 'Peristaltik usus membaik'],
+    interventionCode: 'I.04155', interventionName: 'Manajemen Konstipasi',
+    interventionGroups: {
+      observasi: ['Kaji frekuensi, konsistensi, warna feses, kebiasaan BAB, dan keluhan mengejan.', 'Monitor bising usus, distensi, nyeri abdomen, serta kemampuan buang gas.', 'Identifikasi faktor risiko seperti imobilisasi, asupan rendah, dan obat opioid.'],
+      terapeutik: ['Fasilitasi privasi dan posisi yang mendukung defekasi.', 'Dukung mobilisasi bertahap serta asupan cairan/serat bila diizinkan dalam diet pascaoperasi.'],
+      edukasi: ['Anjurkan rutinitas BAB dan tidak menahan dorongan defekasi.', 'Ajarkan pasien melaporkan nyeri abdomen berat, muntah, atau tidak dapat buang gas/BAB.'],
+      kolaborasi: ['Kolaborasikan penyesuaian diet atau laksatif sesuai instruksi klinis bila diperlukan.'],
+    },
+    clinicalCheck: 'Pastikan tidak ada ileus atau obstruksi. Nyeri abdomen berat, muntah, distensi progresif, atau tidak dapat buang gas perlu evaluasi segera; jangan menganjurkan serat/cairan tanpa mempertimbangkan instruksi diet.',
+  },
+
 };
 
 export const SURGERY_CARE_CATALOG: Record<string, { label: string; diagnosisIds: string[]; sop: SurgerySopTemplate }> = {
   apendektomi: {
     label: 'Apendektomi',
-    diagnosisIds: ['pain', 'infection', 'nausea', 'mobility', 'bleeding', 'knowledge'],
+    diagnosisIds: ['pain', 'infection', 'nausea', 'mobility', 'bleeding', 'knowledge', 'anxiety', 'sleep', 'nutrition', 'constipation', 'activityIntolerance'],
     sop: {
       id: 'sop-appendectomy',
       name: 'Pemantauan dan perawatan pascaapendektomi',
@@ -220,7 +297,7 @@ export const SURGERY_CARE_CATALOG: Record<string, { label: string; diagnosisIds:
   },
   'sectio-caesarea': {
     label: 'Sectio Caesarea (SC)',
-    diagnosisIds: ['pain', 'infection', 'mobility', 'bleeding', 'lactation', 'knowledge'],
+    diagnosisIds: ['pain', 'infection', 'mobility', 'bleeding', 'lactation', 'knowledge', 'anxiety', 'sleep', 'nutrition', 'activityIntolerance'],
     sop: {
       id: 'sop-sc',
       name: 'Pemantauan ibu pasca-sectio caesarea',
@@ -231,7 +308,7 @@ export const SURGERY_CARE_CATALOG: Record<string, { label: string; diagnosisIds:
   },
   herniorafi: {
     label: 'Herniorafi',
-    diagnosisIds: ['pain', 'infection', 'mobility', 'bleeding', 'knowledge'],
+    diagnosisIds: ['pain', 'infection', 'mobility', 'bleeding', 'knowledge', 'anxiety', 'sleep', 'constipation', 'activityIntolerance'],
     sop: {
       id: 'sop-hernia',
       name: 'Pemantauan dan perawatan pascaherniorafi',
@@ -242,7 +319,7 @@ export const SURGERY_CARE_CATALOG: Record<string, { label: string; diagnosisIds:
   },
   tkr: {
     label: 'Total Knee Replacement (TKR)',
-    diagnosisIds: ['pain', 'infection', 'mobility', 'falls', 'bleeding', 'knowledge'],
+    diagnosisIds: ['pain', 'infection', 'mobility', 'falls', 'bleeding', 'knowledge', 'activityIntolerance', 'anxiety', 'sleep', 'nutrition'],
     sop: {
       id: 'sop-tkr',
       name: 'Pemantauan pemulihan pasca-TKR',
@@ -253,7 +330,7 @@ export const SURGERY_CARE_CATALOG: Record<string, { label: string; diagnosisIds:
   },
   orif: {
     label: 'ORIF',
-    diagnosisIds: ['pain', 'infection', 'mobility', 'falls', 'skin', 'bleeding', 'knowledge'],
+    diagnosisIds: ['pain', 'infection', 'mobility', 'falls', 'skin', 'bleeding', 'knowledge', 'activityIntolerance', 'anxiety', 'sleep', 'nutrition'],
     sop: {
       id: 'sop-orif',
       name: 'Pemantauan ekstremitas pasca-ORIF',
@@ -275,7 +352,7 @@ export const SURGERY_CARE_CATALOG: Record<string, { label: string; diagnosisIds:
   },
   mastektomi: {
     label: 'Mastektomi',
-    diagnosisIds: ['pain', 'infection', 'mobility', 'skin', 'bleeding', 'knowledge'],
+    diagnosisIds: ['pain', 'infection', 'mobility', 'skin', 'bleeding', 'knowledge', 'anxiety', 'sleep', 'nutrition', 'activityIntolerance'],
     sop: {
       id: 'sop-mastectomy',
       name: 'Pemantauan dan perawatan pascamastektomi',
