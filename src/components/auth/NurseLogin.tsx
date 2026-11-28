@@ -12,6 +12,7 @@ import { PasswordInput } from '../common/PasswordInput';
 import {
   Stethoscope,
   Lock,
+  Fingerprint,
   Mail,
   ArrowLeft,
   ArrowRight,
@@ -36,11 +37,12 @@ export const NurseLogin: React.FC<NurseLoginProps> = ({
   externalSuccessMsg,
   onDismissExternalSuccess,
 }) => {
-  const { signIn, resetPassword, resendVerificationEmail, authError, setAuthError } = useAuth();
+  const { signIn, signInWithPasskey, resetPassword, resendVerificationEmail, authError, setAuthError } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [passkeyLoading, setPasskeyLoading] = useState(false);
 
   // Real Password Reset State
   const [showForgotPassword, setShowForgotPassword] = useState(false);
@@ -62,6 +64,16 @@ export const NurseLogin: React.FC<NurseLoginProps> = ({
       await signIn(email, password, 'nurse', rememberMe);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handlePasskeyLogin = async () => {
+    setPasskeyLoading(true);
+    setAuthError(null);
+    try {
+      await signInWithPasskey('nurse');
+    } finally {
+      setPasskeyLoading(false);
     }
   };
 
@@ -310,6 +322,16 @@ export const NurseLogin: React.FC<NurseLoginProps> = ({
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
+
+          <button
+            type="button"
+            onClick={handlePasskeyLogin}
+            disabled={passkeyLoading || loading}
+            className="mt-3 w-full py-3 px-4 bg-white hover:bg-teal-50 border border-teal-200 text-teal-800 font-semibold text-sm rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+          >
+            <Fingerprint className="w-4 h-4" />
+            <span>{passkeyLoading ? 'Memverifikasi Passkey...' : 'Masuk dengan Passkey'}</span>
+          </button>
 
           <div className="mt-6 pt-5 border-t border-slate-100 text-center space-y-3">
             <p className="text-xs text-slate-600">
