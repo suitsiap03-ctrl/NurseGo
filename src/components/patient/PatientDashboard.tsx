@@ -54,6 +54,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ onNavigateTa
   const [activeAlerts, setActiveAlerts] = useState<PatientAlert[]>([]);
   const [hasReportedToday, setHasReportedToday] = useState<boolean>(false);
   const [activeNurses, setActiveNurses] = useState<RelationshipSummary[]>([]);
+  const [medicalRecordNumber, setMedicalRecordNumber] = useState('');
   const [pendingNurseRequests, setPendingNurseRequests] = useState<RelationshipSummary[]>([]);
 
   const loadPatientData = useCallback(async () => {
@@ -83,6 +84,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ onNavigateTa
         },
       ]);
       setPendingNurseRequests([]);
+      setMedicalRecordNumber(demo.patient_profile.medical_record_number || '');
       setMedications(demo.medications);
       setUpcomingAppointment(demo.appointments[0] || null);
       setActiveAlerts(demo.activeAlerts.filter((a) => a.status === 'aktif' || a.status === 'ditinjau'));
@@ -165,7 +167,8 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ onNavigateTa
       // 2-5. Fetch medications, vitals today, appointment, alerts in parallel
       const todayStr = getLocalDateInputValue();
       const todayStartIso = getLocalStartOfDayIso();
-      const [medsRes, vitalsRes, apptRes, alertsRes] = await Promise.all([
+      const [patientProfileRes, medsRes, vitalsRes, apptRes, alertsRes] = await Promise.all([
+        supabase.from('patient_profiles').select('medical_record_number').eq('id', user.id).maybeSingle(),
         supabase
           .from('patient_medications')
           .select('*')
@@ -195,7 +198,8 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ onNavigateTa
           .order('created_at', { ascending: false }),
       ]);
 
-      const queryErr = medsRes.error || vitalsRes.error || apptRes.error || alertsRes.error;
+      const queryErr = patientProfileRes.error || medsRes.error || vitalsRes.error || apptRes.error || alertsRes.error;
+      setMedicalRecordNumber(patientProfileRes.data?.medical_record_number || '');
       if (queryErr) {
         setErrorMsg((prev) => prev || `Gagal memuat sebagian data dashboard: ${queryErr.message}`);
       }
@@ -260,6 +264,7 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({ onNavigateTa
           <span className="inline-block px-2.5 py-0.5 rounded text-[11px] font-semibold bg-teal-500/30 text-teal-100 border border-teal-400/30 uppercase tracking-wide">
             {recoveryLabel}
           </span>
+          {medicalRecordNumber && <div className="text-[11px] text-teal-100 font-mono tracking-wide">No. Rekam Medis: {medicalRecordNumber}</div>}
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
             Selamat Datang, {profile?.full_name || 'Pasien'}
           </h1>
