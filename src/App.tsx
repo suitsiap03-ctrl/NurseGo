@@ -119,18 +119,63 @@ const MainAppContent: React.FC = () => {
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [selectedPatientSubtab, setSelectedPatientSubtab] = useState<string | undefined>(undefined);
   const [selectedCareSubtab, setSelectedCareSubtab] = useState<string | undefined>(undefined);
+  const [hasRestoredNavigation, setHasRestoredNavigation] = useState(false);
   const [refreshNonce, setRefreshNonce] = useState<number>(0);
   const [isAddPatientOpen, setIsAddPatientOpen] = useState<boolean>(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState<boolean>(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
-  // Reset portal selection when role or user changes
+  // Restore the last open screen for this signed-in account after refresh/reopen.
   useEffect(() => {
-    setCurrentTab('beranda');
-    setSelectedPatientId(null);
-    setSelectedPatientSubtab(undefined);
-    setSelectedCareSubtab(undefined);
+    if (!user?.id || !role) {
+      setHasRestoredNavigation(false);
+      return;
+    }
+
+    const storageKey = `nursego:last-view:${user.id}:${role}`;
+    try {
+      const saved = window.localStorage.getItem(storageKey);
+      const parsed = saved ? JSON.parse(saved) : null;
+      const allowedTabs = role === 'nurse'
+        ? ['beranda', 'pasien', 'peringatan', 'dokumentasi', 'profil']
+        : ['beranda', 'perawatan', 'pantau', 'riwayat', 'profil'];
+
+      if (parsed && allowedTabs.includes(parsed.currentTab)) {
+        setCurrentTab(parsed.currentTab);
+        setSelectedPatientId(typeof parsed.selectedPatientId === 'string' ? parsed.selectedPatientId : null);
+        setSelectedPatientSubtab(typeof parsed.selectedPatientSubtab === 'string' ? parsed.selectedPatientSubtab : undefined);
+        setSelectedCareSubtab(typeof parsed.selectedCareSubtab === 'string' ? parsed.selectedCareSubtab : undefined);
+      } else {
+        setCurrentTab('beranda');
+        setSelectedPatientId(null);
+        setSelectedPatientSubtab(undefined);
+        setSelectedCareSubtab(undefined);
+      }
+    } catch (error) {
+      console.warn('Tidak dapat memulihkan halaman terakhir NurseGo:', error);
+      setCurrentTab('beranda');
+      setSelectedPatientId(null);
+      setSelectedPatientSubtab(undefined);
+      setSelectedCareSubtab(undefined);
+    }
+    setHasRestoredNavigation(true);
   }, [user?.id, role]);
+
+  // Save navigation independently per account and portal.
+  useEffect(() => {
+    if (!hasRestoredNavigation || !user?.id || !role) return;
+    const storageKey = `nursego:last-view:${user.id}:${role}`;
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify({
+        currentTab,
+        selectedPatientId,
+        selectedPatientSubtab,
+        selectedCareSubtab,
+      }));
+    } catch (error) {
+      console.warn('Tidak dapat menyimpan halaman terakhir NurseGo:', error);
+    }
+  }, [hasRestoredNavigation, user?.id, role, currentTab, selectedPatientId, selectedPatientSubtab, selectedCareSubtab]);
 
   const loadNotifications = useCallback(async () => {
     if (!user || !role) {
