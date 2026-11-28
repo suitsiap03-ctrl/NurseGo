@@ -23,7 +23,7 @@ export const NurseDocumentation: React.FC<NurseDocumentationProps> = ({ onSelect
   const { user, isDemoMode } = useAuth();
   const [loading, setLoading] = useState<boolean>(true);
   const [carePlans, setCarePlans] = useState<any[]>([]);
-  const [assignedPatients, setAssignedPatients] = useState<{ id: string; full_name: string; surgery_name?: string }[]>([]);
+  const [assignedPatients, setAssignedPatients] = useState<{ id: string; full_name: string; surgery_name?: string; medical_record_number?: string }[]>([]);
   const [search, setSearch] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -55,11 +55,11 @@ export const NurseDocumentation: React.FC<NurseDocumentationProps> = ({ onSelect
       const demoPlans = DEMO_PATIENTS.flatMap((dp) =>
         dp.carePlans.map((cp) => ({
           ...cp,
-          patient: dp.profile,
+          patient: { ...dp.profile, patient_profile: dp.patient_profile },
         }))
       );
       setCarePlans(demoPlans);
-      setAssignedPatients(DEMO_PATIENTS.map((dp) => ({ id: dp.profile.id, full_name: dp.profile.full_name, surgery_name: dp.surgery?.surgery_type?.name })));
+      setAssignedPatients(DEMO_PATIENTS.map((dp) => ({ id: dp.profile.id, full_name: dp.profile.full_name, surgery_name: dp.surgery?.surgery_type?.name, medical_record_number: dp.patient_profile.medical_record_number })));
       setLoading(false);
       return;
     }
@@ -86,15 +86,19 @@ export const NurseDocumentation: React.FC<NurseDocumentationProps> = ({ onSelect
       const allPatientIds = Array.from(new Set([...assignIds, ...cpPatientIds]));
 
       let profiles: any[] = [];
+      let patientProfiles: any[] = [];
       let surgeries: any[] = [];
       if (allPatientIds.length > 0) {
-        const [{ data: profData, error: profErr }, { data: surgeryData, error: surgeryErr }] = await Promise.all([
+        const [{ data: profData, error: profErr }, { data: patientProfileData, error: patientProfileErr }, { data: surgeryData, error: surgeryErr }] = await Promise.all([
           supabase.from('profiles').select('id, full_name, email').in('id', allPatientIds),
+          supabase.from('patient_profiles').select('id, medical_record_number').in('id', allPatientIds),
           supabase.from('patient_surgeries').select('patient_id, surgery_date, surgery_type:surgery_types(name)').in('patient_id', allPatientIds).order('surgery_date', { ascending: false }),
         ]);
         if (profErr) setErrorMsg(`Sebagian data nama pasien gagal dimuat: ${profErr.message}`);
+        if (patientProfileErr) setErrorMsg(`Nomor rekam medis pasien gagal dimuat: ${patientProfileErr.message}`);
         if (surgeryErr) setErrorMsg(`Jenis operasi pasien belum dapat dimuat: ${surgeryErr.message}`);
         profiles = profData || [];
+        patientProfiles = patientProfileData || [];
         surgeries = surgeryData || [];
       }
 
@@ -102,14 +106,15 @@ export const NurseDocumentation: React.FC<NurseDocumentationProps> = ({ onSelect
         assignIds.map((pid: string) => {
           const p = profiles.find((pr) => pr.id === pid);
           const surgery = surgeries.find((item) => item.patient_id === pid);
-          return { id: pid, full_name: p?.full_name || 'Pasien', surgery_name: surgery?.surgery_type?.name };
+          const patientProfile = patientProfiles.find((item) => item.id === pid);
+          return { id: pid, full_name: p?.full_name || 'Pasien', surgery_name: surgery?.surgery_type?.name, medical_record_number: patientProfile?.medical_record_number || '' };
         })
       );
       setSelectedPatientId((prev) => (assignIds.includes(prev) ? prev : assignIds[0] || ''));
 
       const merged = (data || []).map((cp: any) => ({
         ...cp,
-        patient: profiles.find((p) => p.id === cp.patient_id),
+        patient: { ...profiles.find((p) => p.id === cp.patient_id), patient_profile: patientProfiles.find((p) => p.id === cp.patient_id) },
       }));
       setCarePlans(merged);
     } catch (err: any) {
@@ -129,6 +134,7 @@ export const NurseDocumentation: React.FC<NurseDocumentationProps> = ({ onSelect
       ? [
           { table: 'nursing_care_plans', filter: `nurse_id=eq.${user.id}` },
           { table: 'patient_nurse_assignments', filter: `nurse_id=eq.${user.id}` },
+          { table: 'patient_profiles' },
         ]
       : [],
     fetchCarePlans,
@@ -221,6 +227,7 @@ export const NurseDocumentation: React.FC<NurseDocumentationProps> = ({ onSelect
   const filtered = carePlans.filter(
     (cp) =>
       (cp.patient?.full_name || '').toLowerCase().includes(search.toLowerCase()) ||
+      (cp.patient?.patient_profile?.medical_record_number || '').toLowerCase().includes(search.toLowerCase()) ||
       (cp.nursing_diagnosis || '').toLowerCase().includes(search.toLowerCase())
   );
 
@@ -275,7 +282,7 @@ export const NurseDocumentation: React.FC<NurseDocumentationProps> = ({ onSelect
             >
               {assignedPatients.map((ap) => (
                 <option key={ap.id} value={ap.id}>
-                  {ap.full_name}
+                  {ap.full_name}{ap.medical_record_number ? ` · No. RM: ${ap.medical_record_number}` : ' · No. RM belum diisi'}
                 </option>
               ))}
             </select>
@@ -444,6 +451,7 @@ export const NurseDocumentation: React.FC<NurseDocumentationProps> = ({ onSelect
                       <FileText className="w-4 h-4" />
                     </div>
                     <span className="font-bold text-sm text-slate-900">{cp.patient?.full_name || 'Pasien'}</span>
+                    <span className="text-[11px] font-mono text-teal-700">No. RM: {cp.patient?.patient_profile?.medical_record_number || 'Belum diisi'}</span>
                     {cp.patient?.email && <span className="text-xs text-slate-400">({cp.patient.email})</span>}
                   </div>
                   <span className="text-xs text-slate-500 tabular-nums">
