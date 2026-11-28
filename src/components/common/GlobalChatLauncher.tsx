@@ -133,13 +133,13 @@ export const GlobalChatLauncher: React.FC = () => {
             type="button"
             aria-label="Tutup jendela chat"
             onClick={closeChat}
-            className="absolute inset-0 bg-slate-950/20 pointer-events-auto"
+            className="nursego-chat-backdrop absolute inset-0 bg-slate-950/20 pointer-events-auto"
           />
           <section
             role="dialog"
             aria-modal="true"
             aria-label="Pesan NurseGo"
-            className="pointer-events-auto absolute right-3 left-3 bottom-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))] md:left-auto md:right-5 md:bottom-5 w-auto md:w-[min(440px,calc(100vw-2.5rem))] h-[min(620px,calc(100dvh-8.5rem))] md:h-[min(680px,calc(100dvh-2.5rem))] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col"
+            className="nursego-chat-panel pointer-events-auto absolute right-3 left-3 bottom-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))] md:left-auto md:right-5 md:bottom-5 w-auto md:w-[min(440px,calc(100vw-2.5rem))] h-[min(620px,calc(100dvh-8.5rem))] md:h-[min(680px,calc(100dvh-2.5rem))] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col"
           >
             <header className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 bg-white border-b border-slate-200">
               <div className="flex items-center gap-2 min-w-0">
