@@ -372,6 +372,7 @@ export const DEMO_PATIENTS: Array<{
     patient_profile: {
       id: 'demo-patient-003',
       date_of_birth: '1962-11-05',
+      medical_record_number: 'DEMO-RM-0003',
       gender: 'L',
       emergency_contact_name: 'Dewi Lestari (Anak)',
       emergency_contact_phone: '081122334456',
@@ -527,6 +528,7 @@ export const DEMO_PATIENTS: Array<{
     patient_profile: {
       id: 'demo-patient-004',
       date_of_birth: '1999-02-17',
+      medical_record_number: 'DEMO-RM-0004',
       gender: 'P',
       emergency_contact_name: 'Bapak Hartono (Ayah)',
       emergency_contact_phone: '085678901235',
@@ -654,6 +656,7 @@ export const DEMO_PATIENTS: Array<{
     patient_profile: {
       id: 'demo-patient-005',
       date_of_birth: '1975-06-15',
+      medical_record_number: 'DEMO-RM-0005',
       gender: 'L',
       emergency_contact_name: 'Siti Nurjanah (Istri)',
       emergency_contact_phone: '081765432110',
