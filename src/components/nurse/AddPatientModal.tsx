@@ -74,6 +74,7 @@ export const AddPatientModal: React.FC<AddPatientModalProps> = ({
   const [patientName, setPatientName] = useState('');
   const [patientEmail, setPatientEmail] = useState('');
   const [patientPhone, setPatientPhone] = useState('');
+  const [medicalRecordNumber, setMedicalRecordNumber] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [gender, setGender] = useState<'L' | 'P'>('L');
   const [selectedSurgeryTypeId, setSelectedSurgeryTypeId] = useState<string>('');
@@ -130,6 +131,7 @@ export const AddPatientModal: React.FC<AddPatientModalProps> = ({
     setPatientName('');
     setPatientEmail('');
     setPatientPhone('');
+    setMedicalRecordNumber('');
     setDateOfBirth('');
     setSurgeonName('');
     setClinicalNotes('');
@@ -210,6 +212,7 @@ export const AddPatientModal: React.FC<AddPatientModalProps> = ({
         patient_email: cleanEmail,
         patient_name: normalizedPatientName,
         patient_phone: patientPhone.trim() || null,
+        medical_record_number: medicalRecordNumber.trim() || null,
         date_of_birth: dateOfBirth.trim() || null,
         gender,
         surgery_type_id: parsedSurgeryTypeId,
@@ -265,6 +268,9 @@ export const AddPatientModal: React.FC<AddPatientModalProps> = ({
       }
 
       lastError = invError;
+      if (invError.code === '23505' && String(invError.message || '').toLowerCase().includes('medical_record_number')) {
+        throw new Error('Nomor rekam medis tersebut sudah terdaftar. Periksa kembali nomor RM pasien.');
+      }
       if (invError.code === '23505' && String(invError.message || '').toLowerCase().includes('token')) {
         continue;
       }
@@ -614,6 +620,12 @@ export const AddPatientModal: React.FC<AddPatientModalProps> = ({
                         className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-teal-500 focus:bg-white text-sm font-mono"
                       />
                     </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Nomor Rekam Medis (No. RM)</label>
+                    <input type="text" value={medicalRecordNumber} onChange={(e) => setMedicalRecordNumber(e.target.value.toUpperCase())} placeholder="Masukkan nomor RM dari rumah sakit" autoComplete="off" className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-teal-500 focus:bg-white text-sm font-mono" />
+                    <p className="text-[10px] text-slate-500 mt-1">Isi sesuai nomor pada dokumen rekam medis pasien. Nomor ini akan menjadi identitas pasien di NurseGo.</p>
                   </div>
 
                   <div>
