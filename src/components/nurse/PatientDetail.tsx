@@ -938,6 +938,8 @@ export const PatientDetail: React.FC<PatientDetailProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1">
+                <span className="font-mono font-semibold text-teal-700">No. RM: {patientProfile?.medical_record_number || 'Belum diisi'}</span>
+                <span>·</span>
                 <span>{profile?.email}</span>
                 <span>·</span>
                 <span>{patientAge}</span>
