@@ -14,6 +14,7 @@ import { formatLocalDate } from '../../lib/dateUtils';
 import { normalizePersonName } from '../../lib/nameUtils';
 import { NurseEducationLevel } from '../../types/database';
 import { PasswordInput } from '../common/PasswordInput';
+import { PasskeySetupCard } from '../common/PasskeySetupCard';
 import {
   User,
   ShieldCheck,
@@ -805,6 +806,9 @@ export const NurseProfileView: React.FC = () => {
           </form>
         </div>
       )}
+
+      {/* Passkey security settings are only shown inside the profile page. */}
+      {!isDemoMode && <PasskeySetupCard />}
 
       {/* System Settings & Actions */}
       <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
