@@ -322,7 +322,7 @@ export const NurseDocumentation: React.FC<NurseDocumentationProps> = ({ onSelect
                   </div>
                 </div>
               )}
-            </div>   </select>
+            </div>
             {nursingDiagnosis && <p className="mt-2 text-[11px] text-slate-600">{nursingDiagnosis}</p>}
             {selectedCareTemplateId && <p className="mt-1 text-[11px] text-amber-700">{getCareDiagnosisTemplate(selectedCareTemplateId)?.clinicalCheck}</p>}
           </div>
