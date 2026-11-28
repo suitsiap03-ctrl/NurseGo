@@ -37,6 +37,23 @@ export const PatientNurseChat: React.FC<PatientNurseChatProps> = ({
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 640px)');
+    const updateViewport = () => setIsMobileViewport(media.matches);
+    updateViewport();
+    media.addEventListener('change', updateViewport);
+    return () => media.removeEventListener('change', updateViewport);
+  }, []);
+
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.style.height = 'auto';
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
+  }, [text]);
 
   const fetchMessages = useCallback(async () => {
     if (!patientId || !nurseId) return;
@@ -247,18 +264,17 @@ export const PatientNurseChat: React.FC<PatientNurseChatProps> = ({
         <textarea
           rows={1}
           value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            e.currentTarget.style.height = 'auto';
-            e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 120)}px`;
-          }}
+          onChange={(e) => setText(e.target.value)}
+          ref={textareaRef}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+            if (e.key === 'Enter' && !e.shiftKey && !isMobileViewport) {
               e.preventDefault();
               e.currentTarget.form?.requestSubmit();
             }
           }}
-          placeholder="Tulis pesan... Gunakan Enter untuk baris baru."
+          placeholder={isMobileViewport
+            ? 'Tulis pesan...'
+            : 'Tulis pesan... Enter untuk mengirim, Shift+Enter untuk baris baru.'}
           aria-label="Tulis pesan"
           className="flex-1 min-w-0 min-h-10 max-h-[120px] resize-none overflow-y-auto px-3 py-2.5 text-xs leading-relaxed bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-teal-500"
         />
