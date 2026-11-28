@@ -243,13 +243,24 @@ export const PatientNurseChat: React.FC<PatientNurseChatProps> = ({
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={handleSend} className="p-3 border-t border-slate-200 bg-white flex gap-2">
-        <input
-          type="text"
+      <form onSubmit={handleSend} className="p-3 border-t border-slate-200 bg-white flex items-end gap-2">
+        <textarea
+          rows={1}
           value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Tulis pesan konsultasi atau instruksi perawatan..."
-          className="flex-1 min-w-0 px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-teal-500"
+          onChange={(e) => {
+            setText(e.target.value);
+            e.currentTarget.style.height = 'auto';
+            e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 120)}px`;
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
+          placeholder="Tulis pesan... Gunakan Enter untuk baris baru."
+          aria-label="Tulis pesan"
+          className="flex-1 min-w-0 min-h-10 max-h-[120px] resize-none overflow-y-auto px-3 py-2.5 text-xs leading-relaxed bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-teal-500"
         />
         <button
           type="submit"
