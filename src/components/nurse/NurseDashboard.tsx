@@ -149,6 +149,7 @@ export const NurseDashboard: React.FC<NurseDashboardProps> = ({
           fullName: dp.profile.full_name,
           email: dp.profile.email,
           phone: dp.profile.phone,
+          medicalRecordNumber: dp.patient_profile?.medical_record_number || '',
           surgery: dp.surgery,
           latestVital,
           latestSymptoms: dp.latestSymptoms,
