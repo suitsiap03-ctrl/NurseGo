@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { PainRecord, PatientAlert, VitalSignRecord } from '../../types/database';
 import { getLocalDateInputValue } from '../../lib/dateUtils';
+import { ClinicalReferencePanel, ClinicalMetric } from '../common/ClinicalReferencePanel';
 
 export interface DashboardPatientOption {
   patientId: string;
@@ -271,6 +272,13 @@ export const NurseDashboardCharts: React.FC<NurseDashboardChartsProps> = ({
     const high = maxValue + padding;
     const xAt = (index: number) => 58 + (trendData.length <= 1 ? 0 : index * 620 / (trendData.length - 1));
     const yAt = (value: number) => 224 - ((value - low) / (high - low || 1)) * 184;
+    const referenceValues: Array<{ value: number; label: string; color: string }> = vitalMetric === 'bp'
+      ? [{ value: 120, label: 'Sistolik 120', color: '#d97706' }, { value: 80, label: 'Diastolik 80', color: '#2563eb' }]
+      : vitalMetric === 'pain' ? [{ value: 7, label: 'Nyeri berat (7)', color: '#d97706' }]
+      : vitalMetric === 'temp' ? [{ value: 37.5, label: '37,5 °C', color: '#d97706' }]
+      : vitalMetric === 'pulse' ? [{ value: 100, label: '100 kali/menit', color: '#d97706' }]
+      : vitalMetric === 'resp' ? [{ value: 20, label: '20 kali/menit', color: '#d97706' }]
+      : [{ value: 94, label: 'Waspada 94%', color: '#d97706' }];
     return (
       <div className="w-full min-w-0">
         <style>{`@keyframes nursegoLineDraw{to{stroke-dashoffset:0}}@keyframes nursegoPointIn{0%{opacity:0;transform:scale(.35)}100%{opacity:1;transform:scale(1)}}@keyframes nursegoBarRise{0%{transform:scaleY(.02);opacity:.35}100%{transform:scaleY(1);opacity:1}}.nursego-chart-line{animation:nursegoLineDraw 1.35s cubic-bezier(.22,.7,.25,1) both}.nursego-chart-point{transform-box:fill-box;transform-origin:center;animation:nursegoPointIn .35s ease-out both}.nursego-chart-bar{transform-box:fill-box;transform-origin:bottom;animation:nursegoBarRise .75s cubic-bezier(.2,.75,.25,1) both}@media(prefers-reduced-motion:reduce){.nursego-chart-line,.nursego-chart-point,.nursego-chart-bar{animation:none;stroke-dashoffset:0;opacity:1;transform:none}}`}</style>
@@ -284,6 +292,12 @@ export const NurseDashboardCharts: React.FC<NurseDashboardChartsProps> = ({
               <text x="46" y={y + 4} textAnchor="end" fontSize="10" fill="#64748b">{value.toFixed(vitalMetric === 'temp' ? 1 : 0)}</text>
             </g>;
           })}
+          {referenceValues.filter((line) => line.value >= low && line.value <= high).map((line) => (
+            <g key={line.label}>
+              <line x1="54" x2="690" y1={yAt(line.value)} y2={yAt(line.value)} stroke={line.color} strokeDasharray="5 4" strokeWidth="1.5" />
+              <text x="686" y={Math.max(42, yAt(line.value) - 5)} textAnchor="end" fontSize="10" fill={line.color}>{line.label}</text>
+            </g>
+          ))}
           {series.map((item) => {
             const points = trendData.map((point, index) => {
               const value = toNumber(point[item.key]);
@@ -494,6 +508,11 @@ export const NurseDashboardCharts: React.FC<NurseDashboardChartsProps> = ({
           </div>
         )}
         {renderContent()}
+        {chartMode === 'vitals' && effectivePatientId !== 'all' && hasTrendValues && (
+          <div className="mt-3">
+            <ClinicalReferencePanel metric={vitalMetric as ClinicalMetric} />
+          </div>
+        )}
       </div>
     </section>
   );
