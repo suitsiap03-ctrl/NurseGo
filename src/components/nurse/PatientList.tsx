@@ -224,6 +224,7 @@ export const PatientList: React.FC<PatientListProps> = ({
     `nurse-list-${user?.id || 'anon'}`,
     [
       { table: 'patient_nurse_assignments', filter: user ? `nurse_id=eq.${user.id}` : undefined },
+      { table: 'patient_profiles' },
       { table: 'patient_invitations', filter: user ? `nurse_id=eq.${user.id}` : undefined },
       { table: 'vital_sign_records' },
       { table: 'patient_alerts' },
