@@ -78,6 +78,7 @@ export const PatientList: React.FC<PatientListProps> = ({
           fullName: dp.profile.full_name,
           email: dp.profile.email,
           phone: dp.profile.phone,
+          medicalRecordNumber: dp.patient_profile.medical_record_number || '',
           gender: dp.patient_profile.gender || '-',
           age: dp.patient_profile.date_of_birth
             ? `${new Date().getFullYear() - new Date(dp.patient_profile.date_of_birth).getFullYear()} thn`
@@ -173,6 +174,7 @@ export const PatientList: React.FC<PatientListProps> = ({
             fullName: prof?.full_name || assign.counterpart_name || 'Pasien',
             email: prof?.email || assign.counterpart_email || '',
             phone: prof?.phone || assign.counterpart_phone || '-',
+            medicalRecordNumber: pProf?.medical_record_number || '',
             gender: pProf?.gender || '-',
             age,
             surgery: surg,
@@ -311,6 +313,7 @@ export const PatientList: React.FC<PatientListProps> = ({
   const filteredPatients = patients.filter((p) => {
     const matchesSearch =
       p.fullName.toLowerCase().includes(search.toLowerCase()) ||
+      (p.medicalRecordNumber && p.medicalRecordNumber.toLowerCase().includes(search.toLowerCase())) ||
       p.email.toLowerCase().includes(search.toLowerCase()) ||
       (p.surgery?.surgery_type?.name &&
         p.surgery.surgery_type.name.toLowerCase().includes(search.toLowerCase()));
@@ -459,7 +462,7 @@ export const PatientList: React.FC<PatientListProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari berdasarkan nama, email, atau jenis operasi..."
+            placeholder="Cari nama, No. RM, email, atau jenis operasi..."
             className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-teal-500 focus:bg-white"
           />
         </div>
@@ -520,6 +523,7 @@ export const PatientList: React.FC<PatientListProps> = ({
                       <div className="text-[11px] text-slate-500">
                         {p.gender === 'L' ? 'Laki-laki' : p.gender === 'P' ? 'Perempuan' : '-'} · {p.age}
                       </div>
+                      <div className="text-[11px] text-teal-700 font-mono mt-0.5">No. RM: {p.medicalRecordNumber || 'Belum diisi'}</div>
                     </div>
                     {renderAlertBadge(p.highestAlert)}
                   </div>
@@ -564,6 +568,7 @@ export const PatientList: React.FC<PatientListProps> = ({
                       <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
                         <td className="py-3.5 px-4">
                           <div className="font-semibold text-slate-900">{p.fullName}</div>
+                          <div className="text-[11px] text-teal-700 font-mono mt-0.5">No. RM: {p.medicalRecordNumber || 'Belum diisi'}</div>
                           <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
                             <span>{p.gender === 'L' ? 'Laki-laki' : p.gender === 'P' ? 'Perempuan' : '-'}</span>
                             <span>·</span>
