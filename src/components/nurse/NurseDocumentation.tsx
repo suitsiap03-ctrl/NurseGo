@@ -13,7 +13,7 @@ import { useRealtimeSubscription } from '../../hooks/useRealtimeSubscription';
 import { fetchNurseRelationships } from '../../lib/nurseRelationships';
 import { DEMO_PATIENTS } from '../../data/mockData';
 import { getCareDiagnosisTemplate, getCareDiagnosisTemplates, getSurgerySop } from '../../data/nursingCareCatalog';
-import { FileText, RefreshCw, ArrowRight, Plus, Search, AlertCircle } from 'lucide-react';
+import { FileText, RefreshCw, ArrowRight, Plus, Search, AlertCircle, ChevronDown, Check } from 'lucide-react';
 
 interface NurseDocumentationProps {
   onSelectPatient: (patientId: string) => void;
@@ -35,6 +35,8 @@ export const NurseDocumentation: React.FC<NurseDocumentationProps> = ({ onSelect
   const [assessment, setAssessment] = useState('');
   const [nursingDiagnosis, setNursingDiagnosis] = useState('');
   const [selectedCareTemplateId, setSelectedCareTemplateId] = useState('');
+  const [showDiagnosisPicker, setShowDiagnosisPicker] = useState(false);
+  const [diagnosisSearch, setDiagnosisSearch] = useState('');
   const [goalsOutcomes, setGoalsOutcomes] = useState('');
   const [interventions, setInterventions] = useState('');
   const [procedureProtocol, setProcedureProtocol] = useState('');
@@ -135,7 +137,7 @@ export const NurseDocumentation: React.FC<NurseDocumentationProps> = ({ onSelect
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !selectedPatientId || !assessment.trim() || !nursingDiagnosis.trim() || isDemoMode) return;
+    if (!user || !selectedPatientId || !selectedCareTemplateId || !assessment.trim() || !nursingDiagnosis.trim() || isDemoMode) return;
     setSaving(true);
     setErrorMsg(null);
     const supabase = getSupabase();
@@ -190,6 +192,8 @@ export const NurseDocumentation: React.FC<NurseDocumentationProps> = ({ onSelect
       setAssessment('');
       setNursingDiagnosis('');
       setSelectedCareTemplateId('');
+      setShowDiagnosisPicker(false);
+      setDiagnosisSearch('');
       setGoalsOutcomes('');
       setInterventions('');
       setImplementation('');
@@ -283,26 +287,42 @@ export const NurseDocumentation: React.FC<NurseDocumentationProps> = ({ onSelect
           )}
           <div>
             <label className="block font-semibold text-slate-700 mb-1">Pilih Diagnosis Keperawatan (SDKI) *</label>
-            <select
-              required
-              value={selectedCareTemplateId}
-              onChange={(e) => {
-                const template = getCareDiagnosisTemplate(e.target.value);
-                setSelectedCareTemplateId(e.target.value);
-                if (template) {
-                  setNursingDiagnosis(template.diagnosisDraft);
-                  setGoalsOutcomes(`${template.outcomeName} (${template.outcomeCode})\nKriteria hasil: ${template.outcomeIndicators.join('; ')}\nTarget dan waktu evaluasi ditetapkan berdasarkan kondisi pasien.`);
-                  const groups = template.interventionGroups;
-                  setInterventions(`${template.interventionName} (${template.interventionCode})\nObservasi: ${groups.observasi.join('; ')}\nTerapeutik: ${groups.terapeutik.join('; ')}\nEdukasi: ${groups.edukasi.join('; ')}\nKolaborasi: ${groups.kolaborasi.join('; ')}`);
-                }
-              }}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg"
-            >
-              <option value="">Pilih diagnosis berdasarkan hasil pengkajian</option>
-              {getCareDiagnosisTemplates(selectedPatient?.surgery_name).map((template) => (
-                <option key={template.id} value={template.id}>{template.code} · {template.name}</option>
-              ))}
-            </select>
+            <div className="relative">
+              <button type="button" onClick={() => { setShowDiagnosisPicker((value) => !value); setDiagnosisSearch(''); }} aria-expanded={showDiagnosisPicker} aria-haspopup="listbox" className={`w-full flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-all ${selectedCareTemplateId ? 'border-teal-300 bg-teal-50/70' : 'border-slate-200 bg-white hover:border-teal-300 hover:bg-slate-50'}`}>
+                <span className="min-w-0">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Diagnosis terpilih</span>
+                  <span className={`mt-0.5 block truncate text-sm font-bold ${selectedCareTemplateId ? 'text-teal-900' : 'text-slate-500'}`}>{getCareDiagnosisTemplate(selectedCareTemplateId) ? `${getCareDiagnosisTemplate(selectedCareTemplateId)?.code} · ${getCareDiagnosisTemplate(selectedCareTemplateId)?.name}` : 'Pilih diagnosis berdasarkan hasil pengkajian'}</span>
+                </span>
+                <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${showDiagnosisPicker ? 'rotate-180' : ''}`} />
+              </button>
+              {showDiagnosisPicker && (
+                <div className="absolute left-0 right-0 z-40 mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+                  <div className="border-b border-slate-100 bg-slate-50 p-3">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input value={diagnosisSearch} onChange={(e) => setDiagnosisSearch(e.target.value)} autoFocus placeholder="Cari nama atau kode diagnosis..." aria-label="Cari diagnosis keperawatan" className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-xs outline-none focus:border-teal-400 focus:ring-2 focus:ring-teal-100" />
+                    </div>
+                    <p className="mt-2 text-[10px] leading-relaxed text-slate-500">Pilihan mengikuti jenis operasi pasien. Tetapkan diagnosis berdasarkan data pengkajian, bukan semata-mata jenis operasi.</p>
+                  </div>
+                  <div className="max-h-72 overflow-y-auto p-2" role="listbox" aria-label="Daftar diagnosis keperawatan">
+                    {getCareDiagnosisTemplates(selectedPatient?.surgery_name).filter((template) => `${template.code} ${template.name} ${template.category}`.toLowerCase().includes(diagnosisSearch.trim().toLowerCase())).map((template) => (
+                      <button key={template.id} type="button" role="option" aria-selected={selectedCareTemplateId === template.id} onClick={() => {
+                        setSelectedCareTemplateId(template.id);
+                        setNursingDiagnosis(template.diagnosisDraft);
+                        setGoalsOutcomes(`${template.outcomeName} (${template.outcomeCode})\nKriteria hasil: ${template.outcomeIndicators.join('; ')}\nTarget dan waktu evaluasi ditetapkan berdasarkan kondisi pasien.`);
+                        const groups = template.interventionGroups;
+                        setInterventions(`${template.interventionName} (${template.interventionCode})\nObservasi: ${groups.observasi.join('; ')}\nTerapeutik: ${groups.terapeutik.join('; ')}\nEdukasi: ${groups.edukasi.join('; ')}\nKolaborasi: ${groups.kolaborasi.join('; ')}`);
+                        setShowDiagnosisPicker(false); setDiagnosisSearch('');
+                      }} className={`mb-1 flex w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-left transition-colors ${selectedCareTemplateId === template.id ? 'bg-teal-50 text-teal-950 ring-1 ring-teal-200' : 'text-slate-700 hover:bg-slate-50'}`}>
+                        <span className="min-w-0"><span className="block text-[10px] font-bold tracking-wide text-teal-700">{template.code} · {template.category}</span><span className="mt-0.5 block text-sm font-semibold">{template.name}</span><span className="mt-0.5 block text-[10px] text-slate-500">Luaran: {template.outcomeName}</span></span>
+                        {selectedCareTemplateId === template.id && <Check className="h-4 w-4 shrink-0 text-teal-600" />}
+                      </button>
+                    ))}
+                    {getCareDiagnosisTemplates(selectedPatient?.surgery_name).filter((template) => `${template.code} ${template.name} ${template.category}`.toLowerCase().includes(diagnosisSearch.trim().toLowerCase())).length === 0 && <p className="p-5 text-center text-xs text-slate-500">Diagnosis tidak ditemukan. Coba kata kunci lain.</p>}
+                  </div>
+                </div>
+              )}
+            </div>   </select>
             {nursingDiagnosis && <p className="mt-2 text-[11px] text-slate-600">{nursingDiagnosis}</p>}
             {selectedCareTemplateId && <p className="mt-1 text-[11px] text-amber-700">{getCareDiagnosisTemplate(selectedCareTemplateId)?.clinicalCheck}</p>}
           </div>
