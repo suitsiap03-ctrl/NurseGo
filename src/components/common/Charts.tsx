@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { VitalSignRecord, PainRecord } from '../../types/database';
 import { HeartPulse, Activity, Thermometer, Flame, Wind, Droplets } from 'lucide-react';
+import { ClinicalReferencePanel } from './ClinicalReferencePanel';
 
 interface MetricChartProps {
   vitals: VitalSignRecord[];
@@ -251,7 +252,7 @@ export const MetricChartsView: React.FC<MetricChartProps> = ({
   const singleConfig = {
     temp: {
       key: 'body_temperature' as const, label: 'Suhu Tubuh', unit: '°C', color: '#f97316',
-      target: '36,5–37,5 °C', pad: 0.5, floor: 34, ceiling: 41, reference: 37.8, decimals: 1,
+      target: '36,5–37,5 °C', pad: 0.5, floor: 34, ceiling: 41, reference: 37.5, decimals: 1,
     },
     pulse: {
       key: 'heart_rate' as const, label: 'Denyut Nadi', unit: 'bpm', color: '#e11d48',
@@ -259,7 +260,7 @@ export const MetricChartsView: React.FC<MetricChartProps> = ({
     },
     resp: {
       key: 'respiratory_rate' as const, label: 'Frekuensi Napas', unit: 'x/menit', color: '#0284c7',
-      target: '12–20 x/menit', pad: 3, floor: 8, ceiling: 40, reference: 22, decimals: 0,
+      target: '12–20 x/menit', pad: 3, floor: 8, ceiling: 40, reference: 20, decimals: 0,
     },
     spo2: {
       key: 'oxygen_saturation' as const, label: 'Saturasi Oksigen (SpO₂)', unit: '%', color: '#10b981',
@@ -291,12 +292,12 @@ export const MetricChartsView: React.FC<MetricChartProps> = ({
         <div className="space-y-3">
           <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-2 sm:p-4">
             <ResponsiveTrendChart data={data} series={[{ key: 'pain', label: 'Skala Nyeri', color: '#0d9488' }]}
-              min={0} max={10} unit='/10' referenceLines={[{ value: 6, label: 'Skala 6', color: '#d97706' }]} />
+              min={0} max={10} unit='/10' referenceLines={[{ value: 7, label: 'Nyeri berat (7)', color: '#d97706' }]} />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-600">
-            <span>Panduan: 0 bebas nyeri · 1–3 ringan · 4–6 sedang · 7–10 berat</span>
             <span className="font-bold tabular-nums text-teal-800">Rata-rata: {average}/10</span>
           </div>
+          <ClinicalReferencePanel metric="pain" />
         </div>
       );
     }
@@ -328,14 +329,15 @@ export const MetricChartsView: React.FC<MetricChartProps> = ({
                 { key: 'diastolic', label: 'Diastolik', color: '#3b82f6' },
               ]}
               min={min} max={Math.max(min + 20, max)} unit='mmHg'
-              referenceLines={[{ value: 140, label: '140 mmHg', color: '#e11d48' }]} />
+              referenceLines={[{ value: 120, label: 'Sistolik 120', color: '#d97706' }, { value: 80, label: 'Diastolik 80', color: '#2563eb' }]} />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-600">
-            <span>Rentang acuan umum: sekitar 100/60–129/84 mmHg</span>
+            <span>Bandingkan sistolik dan diastolik secara terpisah</span>
             <span className="font-bold tabular-nums text-slate-900">
               Terakhir: {latest.values.systolic ?? '—'}/{latest.values.diastolic ?? '—'} mmHg
             </span>
           </div>
+          <ClinicalReferencePanel metric="bp" />
         </div>
       );
     }
@@ -361,12 +363,12 @@ export const MetricChartsView: React.FC<MetricChartProps> = ({
             series={[{ key: 'value', label: config.label, color: config.color }]}
             min={min} max={Math.max(min + (config.decimals ? 0.5 : 2), max)} unit={config.unit}
             decimals={config.decimals}
-            referenceLines={[{ value: config.reference, label: 'Batas acuan', color: '#d97706' }]} />
+            referenceLines={[{ value: config.reference, label: selectedMetric === 'spo2' ? 'Waspada (94%)' : 'Batas acuan', color: '#d97706' }]} />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-600">
-          <span>Rentang acuan: <strong className="text-slate-800">{config.target}</strong></span>
           <span className="font-bold tabular-nums text-slate-900">Terakhir: {latestValue} {config.unit}</span>
         </div>
+        <ClinicalReferencePanel metric={selectedMetric} />
       </div>
     );
   };
