@@ -90,6 +90,9 @@ export const PatientDetail: React.FC<PatientDetailProps> = ({
   // Patient Core Data
   const [profile, setProfile] = useState<Profile | null>(null);
   const [patientProfile, setPatientProfile] = useState<PatientProfile | null>(null);
+  const [editingMedicalRecordNumber, setEditingMedicalRecordNumber] = useState(false);
+  const [medicalRecordNumberDraft, setMedicalRecordNumberDraft] = useState('');
+  const [savingMedicalRecordNumber, setSavingMedicalRecordNumber] = useState(false);
   const [surgery, setSurgery] = useState<PatientSurgery | null>(null);
 
   // Monitoring records
@@ -184,6 +187,28 @@ export const PatientDetail: React.FC<PatientDetailProps> = ({
   const showToast = (type: 'success' | 'error', text: string) => {
     setFeedback({ type, text });
     setTimeout(() => setFeedback(null), 4000);
+  };
+
+  const handleSaveMedicalRecordNumber = async () => {
+    if (isDemoMode || savingMedicalRecordNumber) return;
+    const normalized = medicalRecordNumberDraft.trim().toUpperCase();
+    if (!normalized) { showToast('error', 'Nomor rekam medis tidak boleh kosong.'); return; }
+    setSavingMedicalRecordNumber(true);
+    try {
+      const { data, error } = await getSupabase().rpc('nurse_update_patient_mrn', {
+        p_patient_id: patientId,
+        p_medical_record_number: normalized,
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.reason || 'Gagal memperbarui nomor RM.');
+      setPatientProfile((prev) => prev ? { ...prev, medical_record_number: data.medical_record_number } : prev);
+      setEditingMedicalRecordNumber(false);
+      showToast('success', 'Nomor rekam medis berhasil diperbarui.');
+    } catch (err: any) {
+      showToast('error', err?.message || 'Gagal memperbarui nomor rekam medis.');
+    } finally {
+      setSavingMedicalRecordNumber(false);
+    }
   };
 
   const loadAllPatientData = useCallback(async () => {
@@ -939,6 +964,7 @@ export const PatientDetail: React.FC<PatientDetailProps> = ({
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mt-1">
                 <span className="font-mono font-semibold text-teal-700">No. RM: {patientProfile?.medical_record_number || 'Belum diisi'}</span>
+                {!isDemoMode && <button type="button" onClick={() => { setMedicalRecordNumberDraft(patientProfile?.medical_record_number || ''); setEditingMedicalRecordNumber((v) => !v); }} className="text-[11px] text-teal-700 hover:text-teal-900 font-semibold underline underline-offset-2">{patientProfile?.medical_record_number ? 'Ubah No. RM' : 'Isi No. RM'}</button>}
                 <span>·</span>
                 <span>{profile?.email}</span>
                 <span>·</span>
@@ -947,6 +973,13 @@ export const PatientDetail: React.FC<PatientDetailProps> = ({
                 <span>JK: {patientProfile?.gender || '-'}</span>
                 {profile?.phone && <span>· Telp: {profile.phone}</span>}
               </div>
+              {editingMedicalRecordNumber && !isDemoMode && (
+                <div className="mt-2 flex flex-col sm:flex-row gap-2 max-w-xl">
+                  <input type="text" value={medicalRecordNumberDraft} onChange={(e) => setMedicalRecordNumberDraft(e.target.value.toUpperCase())} placeholder="Nomor RM sesuai dokumen rumah sakit" autoComplete="off" className="flex-1 min-w-0 px-3 py-2 text-xs font-mono border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-teal-500" />
+                  <button type="button" disabled={savingMedicalRecordNumber} onClick={handleSaveMedicalRecordNumber} className="px-3 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-semibold disabled:opacity-50">{savingMedicalRecordNumber ? 'Menyimpan...' : 'Simpan No. RM'}</button>
+                  <button type="button" onClick={() => setEditingMedicalRecordNumber(false)} className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs">Batal</button>
+                </div>
+              )}
               {patientProfile?.emergency_contact_name && (
                 <div className="text-[11px] text-slate-500 mt-1">
                   Kontak Darurat: <strong>{patientProfile.emergency_contact_name}</strong> ({patientProfile.emergency_contact_phone || '-'})
