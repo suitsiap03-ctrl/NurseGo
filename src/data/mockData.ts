@@ -73,6 +73,7 @@ export const DEMO_PATIENTS: Array<{
     patient_profile: {
       id: 'demo-patient-001',
       date_of_birth: '1988-04-12',
+      medical_record_number: 'DEMO-RM-0001',
       gender: 'L',
       emergency_contact_name: 'Ratna Dewi (Istri)',
       emergency_contact_phone: '081398765433',
@@ -217,6 +218,7 @@ export const DEMO_PATIENTS: Array<{
     patient_profile: {
       id: 'demo-patient-002',
       date_of_birth: '1994-08-20',
+      medical_record_number: 'DEMO-RM-0002',
       gender: 'P',
       emergency_contact_name: 'Ahmad Fauzi (Suami)',
       emergency_contact_phone: '081299887767',
