@@ -13,6 +13,7 @@ import { formatLocalDate } from '../../lib/dateUtils';
 import { normalizePersonName } from '../../lib/nameUtils';
 import { RelationshipSummary } from '../../types/database';
 import { PasswordInput } from '../common/PasswordInput';
+import { PasskeySetupCard } from '../common/PasskeySetupCard';
 import {
   LogOut,
   CheckCircle2,
@@ -970,6 +971,9 @@ export const PatientProfileView: React.FC = () => {
           </form>
         </div>
       )}
+
+      {/* Passkey security settings are only shown inside the profile page. */}
+      {!isDemoMode && <PasskeySetupCard />}
 
       {/* Account Settings */}
       <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
