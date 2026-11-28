@@ -9,6 +9,7 @@ import { Navbar } from './components/common/Navbar';
 import { WelcomeScreen } from './components/common/WelcomeScreen';
 import { NotificationDrawer } from './components/common/NotificationDrawer';
 import { OfflineIndicator } from './components/common/OfflineIndicator';
+import { GlobalChatLauncher } from './components/common/GlobalChatLauncher';
 
 // Auth Components
 import { NurseLogin } from './components/auth/NurseLogin';
@@ -554,6 +555,9 @@ const MainAppContent: React.FC = () => {
           </section>
         </div>
       )}
+
+      {/* Persistent chat access across both portals */}
+      <GlobalChatLauncher />
 
       {/* Notification Drawer */}
       <NotificationDrawer
