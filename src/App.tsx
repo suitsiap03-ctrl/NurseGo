@@ -209,6 +209,13 @@ const MainAppContent: React.FC = () => {
 
     const handlePopState = (event: PopStateEvent) => {
       const state = event.state;
+      if (state?.nursegoOverlay && state.identity === navigationIdentity) {
+        if (state.nursegoOverlay === 'notification') setIsNotificationOpen(false);
+        if (state.nursegoOverlay === 'chat') {
+          window.dispatchEvent(new CustomEvent('nursego:close-chat'));
+        }
+        return;
+      }
       if (state?.nursegoNavigation && state.identity === navigationIdentity) {
         const restored = makeSnapshot(
           typeof state.currentTab === 'string' ? state.currentTab : 'beranda',
@@ -501,7 +508,16 @@ const MainAppContent: React.FC = () => {
       <Navbar
         currentTab={currentTab}
         onSelectTab={handleTabChange}
-        onOpenNotifications={() => setIsNotificationOpen(true)}
+        onOpenNotifications={() => {
+          if (!isNotificationOpen) {
+            window.history.pushState(
+              { nursegoOverlay: 'notification', identity: navigationIdentity },
+              '',
+              window.location.href
+            );
+            setIsNotificationOpen(true);
+          }
+        }}
         unreadCount={unreadNotifsCount}
       />
 
@@ -694,7 +710,13 @@ const MainAppContent: React.FC = () => {
       {/* Notification Drawer */}
       <NotificationDrawer
         isOpen={isNotificationOpen}
-        onClose={() => setIsNotificationOpen(false)}
+        onClose={() => {
+          if (window.history.state?.nursegoOverlay === 'notification') {
+            window.history.back();
+          } else {
+            setIsNotificationOpen(false);
+          }
+        }}
         notifications={notifications}
         role={role || 'patient'}
         onMarkAsRead={handleMarkAsRead}
