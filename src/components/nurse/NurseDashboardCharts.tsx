@@ -255,56 +255,58 @@ export const NurseDashboardCharts: React.FC<NurseDashboardChartsProps> = ({
     }
 
     const config = vitalMetric === 'bp' ? null : metricConfig[vitalMetric];
+    const series = vitalMetric === 'bp'
+      ? [
+          { key: 'systolic', name: 'Sistolik', color: '#0d9488' },
+          { key: 'diastolic', name: 'Diastolik', color: '#3b82f6' },
+        ]
+      : [{ key: config!.key, name: config!.label, color: config!.color }];
+    const values = trendData.flatMap((point) => series
+      .map((item) => toNumber(point[item.key]))
+      .filter((value): value is number => value !== null));
+    const minValue = Math.min(...values);
+    const maxValue = Math.max(...values);
+    const padding = Math.max((maxValue - minValue) * 0.18, vitalMetric === 'temp' ? 0.3 : 2);
+    const low = minValue - padding;
+    const high = maxValue + padding;
+    const xAt = (index: number) => 58 + (trendData.length <= 1 ? 0 : index * 620 / (trendData.length - 1));
+    const yAt = (value: number) => 224 - ((value - low) / (high - low || 1)) * 184;
     return (
-      <div className="h-[320px] w-full min-w-0">
-        <ResponsiveContainer width="100%" height="100%" debounce={100}>
-          <LineChart data={trendData} margin={{ top: 12, right: 18, left: 0, bottom: 8 }}>
-            <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" vertical={false} />
-            <XAxis
-              dataKey="label"
-              tick={{ fontSize: 10, fill: '#64748b' }}
-              tickLine={false}
-              axisLine={{ stroke: '#cbd5e1' }}
-              minTickGap={24}
-              interval="preserveStartEnd"
-            />
-            <YAxis
-              width={48}
-              tick={{ fontSize: 10, fill: '#64748b' }}
-              tickLine={false}
-              axisLine={false}
-              domain={['auto', 'auto']}
-              allowDecimals={vitalMetric === 'temp'}
-            />
-            <Tooltip
-              labelFormatter={(_, payload) => payload?.[0]?.payload?.detailDate || ''}
-              formatter={(value: number | null, name: string) => [
-                value === null || value === undefined ? 'Tidak dicatat' : value + ' ' + (vitalMetric === 'bp' ? 'mmHg' : config?.unit || ''),
-                name,
-              ]}
-              contentStyle={{
-                borderRadius: 12, border: '1px solid #dbe4ea',
-                boxShadow: '0 8px 24px rgba(15,23,42,.10)', fontSize: 12,
-              }}
-            />
-            <Legend wrapperStyle={{ fontSize: 12, paddingTop: 10 }} />
-            {vitalMetric === 'bp' ? (
-              <>
-                <Line type="monotone" dataKey="systolic" name="Sistolik" stroke="#0d9488"
-                  strokeWidth={2.5} dot={{ r: 3, strokeWidth: 1 }} activeDot={{ r: 6 }}
-                  connectNulls={false} isAnimationActive={false} />
-                <Line type="monotone" dataKey="diastolic" name="Diastolik" stroke="#3b82f6"
-                  strokeWidth={2.5} dot={{ r: 3, strokeWidth: 1 }} activeDot={{ r: 6 }}
-                  connectNulls={false} isAnimationActive={false} />
-              </>
-            ) : (
-              <Line type="monotone" dataKey={config?.key} name={config?.label}
-                stroke={config?.color} strokeWidth={2.5}
-                dot={{ r: 3, strokeWidth: 1 }} activeDot={{ r: 6 }}
-                connectNulls={false} isAnimationActive={false} />
-            )}
-          </LineChart>
-        </ResponsiveContainer>
+      <div className="w-full min-w-0">
+        <svg viewBox="0 0 720 280" role="img" aria-label={'Grafik tren ' + (vitalMetric === 'bp' ? 'tekanan darah' : config?.label)}
+          className="block h-auto min-h-[220px] w-full overflow-visible">
+          {[0, 1, 2, 3, 4].map((tick) => {
+            const y = 40 + tick * 46;
+            const value = high - tick * (high - low) / 4;
+            return <g key={tick}>
+              <line x1="54" x2="690" y1={y} y2={y} stroke="#e2e8f0" strokeDasharray="4 4" />
+              <text x="46" y={y + 4} textAnchor="end" fontSize="10" fill="#64748b">{value.toFixed(vitalMetric === 'temp' ? 1 : 0)}</text>
+            </g>;
+          })}
+          {series.map((item) => {
+            const points = trendData.map((point, index) => {
+              const value = toNumber(point[item.key]);
+              return value === null ? null : xAt(index) + ',' + yAt(value);
+            }).filter(Boolean).join(' ');
+            return <g key={item.key}>
+              <polyline points={points} fill="none" stroke={item.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              {trendData.map((point, index) => {
+                const value = toNumber(point[item.key]);
+                return value === null ? null : <circle key={index} cx={xAt(index)} cy={yAt(value)} r="4" fill={item.color} stroke="white" strokeWidth="1.5">
+                  <title>{point.detailDate}: {value} {vitalMetric === 'bp' ? 'mmHg' : config?.unit}</title>
+                </circle>;
+              })}
+            </g>;
+          })}
+          {trendData.map((point, index) => trendData.length < 9 || index % Math.ceil(trendData.length / 7) === 0
+            ? <text key={index} x={xAt(index)} y="252" textAnchor="middle" fontSize="9" fill="#64748b">{localDateLabel(new Date(point.timestamp))}</text>
+            : null)}
+        </svg>
+        <div className="mt-2 flex flex-wrap justify-center gap-4 text-xs text-slate-600">
+          {series.map((item) => <span key={item.key} className="inline-flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />{item.name}
+          </span>)}
+        </div>
       </div>
     );
   };
@@ -334,27 +336,40 @@ export const NurseDashboardCharts: React.FC<NurseDashboardChartsProps> = ({
       detail="Grafik akan terisi setelah pasien atau perawat mencatat laporan pemantauan."
     />;
 
+    const maxCount = Math.max(1, ...activityData.map((point) => Math.max(point.monitoringCount, point.alertCount)));
     return (
-      <div className="h-[320px] w-full min-w-0">
-        <ResponsiveContainer width="100%" height="100%" debounce={100}>
-          <BarChart data={activityData} margin={{ top: 12, right: 12, left: -18, bottom: 8 }} barGap={3}>
-            <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#64748b' }}
-              tickLine={false} axisLine={{ stroke: '#cbd5e1' }} minTickGap={18}
-              interval="preserveStartEnd" />
-            <YAxis allowDecimals={false} width={38} tick={{ fontSize: 10, fill: '#64748b' }}
-              tickLine={false} axisLine={false} />
-            <Tooltip
-              labelFormatter={(_, payload) => payload?.[0]?.payload?.fullDate || ''}
-              contentStyle={{ borderRadius: 12, border: '1px solid #dbe4ea', fontSize: 12 }}
-            />
-            <Legend wrapperStyle={{ fontSize: 12, paddingTop: 10 }} />
-            <Bar dataKey="monitoringCount" name="Laporan Monitoring" fill="#0d9488"
-              radius={[4, 4, 0, 0]} maxBarSize={24} />
-            <Bar dataKey="alertCount" name="Peringatan" fill="#f97316"
-              radius={[4, 4, 0, 0]} maxBarSize={24} />
-          </BarChart>
-        </ResponsiveContainer>
+      <div className="w-full min-w-0 px-1">
+        <svg viewBox="0 0 720 300" role="img" aria-label="Grafik aktivitas pemantauan dan peringatan"
+          className="block h-auto min-h-[220px] w-full">
+          {[0, 1, 2, 3, 4].map((tick) => {
+            const y = 238 - tick * 48;
+            return <g key={tick}>
+              <line x1="48" x2="700" y1={y} y2={y} stroke="#e2e8f0" strokeDasharray="4 4" />
+              <text x="38" y={y + 4} textAnchor="end" fontSize="10" fill="#64748b">{Math.round(maxCount * tick / 4)}</text>
+            </g>;
+          })}
+          {activityData.map((point, index) => {
+            const slot = 652 / Math.max(activityData.length, 1);
+            const barWidth = Math.max(4, Math.min(18, slot * 0.32));
+            const x = 48 + index * slot + slot / 2;
+            const monitoringHeight = point.monitoringCount / maxCount * 192;
+            const alertHeight = point.alertCount / maxCount * 192;
+            return <g key={point.dateKey}>
+              <rect x={x - barWidth - 1} y={238 - monitoringHeight} width={barWidth} height={Math.max(point.monitoringCount ? 2 : 0, monitoringHeight)} rx="3" fill="#0d9488">
+                <title>{point.fullDate}: {point.monitoringCount} laporan monitoring</title>
+              </rect>
+              <rect x={x + 1} y={238 - alertHeight} width={barWidth} height={Math.max(point.alertCount ? 2 : 0, alertHeight)} rx="3" fill="#f97316">
+                <title>{point.fullDate}: {point.alertCount} peringatan</title>
+              </rect>
+              {(activityData.length <= 10 || index % Math.ceil(activityData.length / 7) === 0) &&
+                <text x={x} y="260" textAnchor="middle" fontSize="9" fill="#64748b">{point.label}</text>}
+            </g>;
+          })}
+        </svg>
+        <div className="mt-1 flex flex-wrap justify-center gap-4 text-xs text-slate-600">
+          <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-teal-600" />Laporan Monitoring</span>
+          <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-orange-500" />Peringatan</span>
+        </div>
       </div>
     );
   };
