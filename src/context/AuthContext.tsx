@@ -70,6 +70,8 @@ interface AuthContextType {
   clearPasswordRecovery: () => void;
   beginPasswordRecovery: (portal?: UserRole | null) => void;
   finishPasswordRecovery: () => Promise<UserRole | null>;
+  signInWithPasskey: (expectedRole?: UserRole) => Promise<{ success: boolean; error?: string }>;
+  registerPasskey: () => Promise<{ success: boolean; error?: string }>;
   signIn: (
     email: string,
     password: string,
@@ -685,6 +687,84 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [fetchUserProfile, syncPendingMetadataOnLogin]);
 
+
+  // Passwordless sign-in using a platform/passkey authenticator (WebAuthn).
+  const signInWithPasskey = async (
+    expectedRole?: UserRole
+  ): Promise<{ success: boolean; error?: string }> => {
+    setAuthError(null);
+    if (!isSupabaseConfigured()) {
+      const msg = 'Layanan akun belum siap. Silakan coba lagi beberapa saat.';
+      setAuthError(msg);
+      return { success: false, error: msg };
+    }
+    if (typeof window === 'undefined' || !window.isSecureContext || !('PublicKeyCredential' in window)) {
+      const msg = 'Perangkat atau browser ini belum mendukung Passkey. Gunakan HTTPS dan browser terbaru, atau masuk dengan email dan kata sandi.';
+      setAuthError(msg);
+      return { success: false, error: msg };
+    }
+    try {
+      const { data, error } = await getSupabase().auth.signInWithPasskey();
+      if (error) throw error;
+      if (!data.user) throw new Error('Autentikasi Passkey tidak mengembalikan akun pengguna.');
+      const actualRole = await fetchUserProfile(data.user.id, data.user);
+      if (!actualRole) {
+        await getSupabase().auth.signOut();
+        const msg = lastProfileErrorRef.current || 'Profil akun tidak ditemukan. Silakan hubungi pengelola NurseGo.';
+        setAuthError(msg);
+        return { success: false, error: msg };
+      }
+      if (expectedRole && actualRole !== expectedRole) {
+        await getSupabase().auth.signOut();
+        const msg = actualRole === 'nurse'
+          ? 'Passkey ini terhubung ke akun Perawat. Silakan pilih Portal Perawat.'
+          : 'Passkey ini terhubung ke akun Pasien. Silakan pilih Portal Pasien.';
+        setAuthError(msg);
+        return { success: false, error: msg };
+      }
+      setIsDemoMode(false);
+      try { localStorage.removeItem(DEMO_SESSION_STORAGE_KEY); } catch { /* ignore */ }
+      return { success: true };
+    } catch (err: any) {
+      const raw = String(err?.message || err || '');
+      const code = String(err?.code || err?.error_code || '');
+      const msg = code === 'passkey_disabled' || raw.toLowerCase().includes('passkey_disabled')
+        ? 'Login Passkey belum diaktifkan pada pengaturan autentikasi Supabase.'
+        : /notallowederror|cancel|abort/i.test(raw)
+          ? 'Proses Passkey dibatalkan atau tidak diselesaikan. Silakan coba lagi.'
+          : translateAuthError(raw || 'Gagal masuk menggunakan Passkey.');
+      setAuthError(msg);
+      return { success: false, error: msg };
+    }
+  };
+
+  // Register a passkey only for an already authenticated, confirmed real account.
+  const registerPasskey = async (): Promise<{ success: boolean; error?: string }> => {
+    setAuthError(null);
+    if (isDemoMode || !user) {
+      const msg = 'Masuk menggunakan akun NurseGo terlebih dahulu untuk mengaktifkan Passkey.';
+      return { success: false, error: msg };
+    }
+    if (typeof window === 'undefined' || !window.isSecureContext || !('PublicKeyCredential' in window)) {
+      const msg = 'Browser atau perangkat ini belum mendukung Passkey pada koneksi saat ini.';
+      return { success: false, error: msg };
+    }
+    try {
+      const { error } = await getSupabase().auth.registerPasskey();
+      if (error) throw error;
+      return { success: true };
+    } catch (err: any) {
+      const raw = String(err?.message || err || '');
+      const code = String(err?.code || err?.error_code || '');
+      const msg = code === 'passkey_disabled' || raw.toLowerCase().includes('passkey_disabled')
+        ? 'Passkey belum diaktifkan di Supabase. Pengaturan backend perlu diaktifkan terlebih dahulu.'
+        : /notallowederror|cancel|abort/i.test(raw)
+          ? 'Pendaftaran Passkey dibatalkan. Anda dapat mencobanya kembali.'
+          : translateAuthError(raw || 'Gagal mendaftarkan Passkey.');
+      return { success: false, error: msg };
+    }
+  };
+
   // Sign In with email, password, strict portal role enforcement, and session persistence option
   const signIn = async (
     email: string,
@@ -1242,6 +1322,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         beginPasswordRecovery,
         finishPasswordRecovery,
         signIn,
+        signInWithPasskey,
+        registerPasskey,
         signUpNurse,
         activatePatient,
         resetPassword,
