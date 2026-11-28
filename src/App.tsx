@@ -119,7 +119,7 @@ const MainAppContent: React.FC = () => {
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [selectedPatientSubtab, setSelectedPatientSubtab] = useState<string | undefined>(undefined);
   const [selectedCareSubtab, setSelectedCareSubtab] = useState<string | undefined>(undefined);
-  const [hasRestoredNavigation, setHasRestoredNavigation] = useState(false);
+  const [restoredNavigationKey, setRestoredNavigationKey] = useState<string | null>(null);
   const [refreshNonce, setRefreshNonce] = useState<number>(0);
   const [isAddPatientOpen, setIsAddPatientOpen] = useState<boolean>(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState<boolean>(false);
@@ -128,7 +128,7 @@ const MainAppContent: React.FC = () => {
   // Restore the last open screen for this signed-in account after refresh/reopen.
   useEffect(() => {
     if (!user?.id || !role) {
-      setHasRestoredNavigation(false);
+      setRestoredNavigationKey(null);
       return;
     }
 
@@ -158,13 +158,14 @@ const MainAppContent: React.FC = () => {
       setSelectedPatientSubtab(undefined);
       setSelectedCareSubtab(undefined);
     }
-    setHasRestoredNavigation(true);
+    setRestoredNavigationKey(storageKey);
   }, [user?.id, role]);
 
   // Save navigation independently per account and portal.
   useEffect(() => {
-    if (!hasRestoredNavigation || !user?.id || !role) return;
+    if (!user?.id || !role) return;
     const storageKey = `nursego:last-view:${user.id}:${role}`;
+    if (restoredNavigationKey !== storageKey) return;
     try {
       window.localStorage.setItem(storageKey, JSON.stringify({
         currentTab,
@@ -175,7 +176,7 @@ const MainAppContent: React.FC = () => {
     } catch (error) {
       console.warn('Tidak dapat menyimpan halaman terakhir NurseGo:', error);
     }
-  }, [hasRestoredNavigation, user?.id, role, currentTab, selectedPatientId, selectedPatientSubtab, selectedCareSubtab]);
+  }, [restoredNavigationKey, user?.id, role, currentTab, selectedPatientId, selectedPatientSubtab, selectedCareSubtab]);
 
   const loadNotifications = useCallback(async () => {
     if (!user || !role) {
