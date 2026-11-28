@@ -57,6 +57,7 @@ export interface PatientProfile {
   emergency_contact_name?: string;
   emergency_contact_phone?: string;
   address?: string;
+  medical_record_number?: string;
   medical_history?: string; // Riwayat penyakit
   allergies?: string; // Alergi
   created_at?: string;
@@ -139,6 +140,7 @@ export interface PatientInvitation {
   patient_email: string;
   patient_name: string;
   patient_phone?: string;
+  medical_record_number?: string;
   date_of_birth?: string;
   gender?: string;
   surgery_type_id?: number | string;
