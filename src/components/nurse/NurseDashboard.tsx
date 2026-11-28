@@ -478,6 +478,7 @@ export const NurseDashboard: React.FC<NurseDashboardProps> = ({
     user && !isDemoMode
       ? [
           { table: 'patient_nurse_assignments', filter: `nurse_id=eq.${user.id}` },
+          { table: 'patient_profiles' },
           { table: 'patient_invitations', filter: `nurse_id=eq.${user.id}` },
           { table: 'notifications', filter: `user_id=eq.${user.id}` },
           { table: 'vital_sign_records' },
