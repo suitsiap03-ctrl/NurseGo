@@ -273,6 +273,7 @@ export const NurseDashboardCharts: React.FC<NurseDashboardChartsProps> = ({
     const yAt = (value: number) => 224 - ((value - low) / (high - low || 1)) * 184;
     return (
       <div className="w-full min-w-0">
+        <style>{`@keyframes nursegoLineDraw{to{stroke-dashoffset:0}}@keyframes nursegoPointIn{0%{opacity:0;transform:scale(.35)}100%{opacity:1;transform:scale(1)}}@keyframes nursegoBarRise{0%{transform:scaleY(.02);opacity:.35}100%{transform:scaleY(1);opacity:1}}.nursego-chart-line{animation:nursegoLineDraw 1.35s cubic-bezier(.22,.7,.25,1) both}.nursego-chart-point{transform-box:fill-box;transform-origin:center;animation:nursegoPointIn .35s ease-out both}.nursego-chart-bar{transform-box:fill-box;transform-origin:bottom;animation:nursegoBarRise .75s cubic-bezier(.2,.75,.25,1) both}@media(prefers-reduced-motion:reduce){.nursego-chart-line,.nursego-chart-point,.nursego-chart-bar{animation:none;stroke-dashoffset:0;opacity:1;transform:none}}`}</style>
         <svg viewBox="0 0 720 280" role="img" aria-label={'Grafik tren ' + (vitalMetric === 'bp' ? 'tekanan darah' : config?.label)}
           className="block h-auto min-h-[220px] w-full overflow-visible">
           {[0, 1, 2, 3, 4].map((tick) => {
@@ -288,11 +289,14 @@ export const NurseDashboardCharts: React.FC<NurseDashboardChartsProps> = ({
               const value = toNumber(point[item.key]);
               return value === null ? null : xAt(index) + ',' + yAt(value);
             }).filter(Boolean).join(' ');
-            return <g key={item.key}>
-              <polyline points={points} fill="none" stroke={item.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            return <g key={item.key + '-' + points}>
+              <polyline points={points} pathLength="1" strokeDasharray="1" strokeDashoffset="1"
+                className="nursego-chart-line" fill="none" stroke={item.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
               {trendData.map((point, index) => {
                 const value = toNumber(point[item.key]);
-                return value === null ? null : <circle key={index} cx={xAt(index)} cy={yAt(value)} r="4" fill={item.color} stroke="white" strokeWidth="1.5">
+                return value === null ? null : <circle key={index + '-' + value} className="nursego-chart-point"
+                  style={{ animationDelay: (index * 55) + 'ms' }}
+                  cx={xAt(index)} cy={yAt(value)} r="4" fill={item.color} stroke="white" strokeWidth="1.5">
                   <title>{point.detailDate}: {value} {vitalMetric === 'bp' ? 'mmHg' : config?.unit}</title>
                 </circle>;
               })}
@@ -339,6 +343,7 @@ export const NurseDashboardCharts: React.FC<NurseDashboardChartsProps> = ({
     const maxCount = Math.max(1, ...activityData.map((point) => Math.max(point.monitoringCount, point.alertCount)));
     return (
       <div className="w-full min-w-0 px-1">
+        <style>{`@keyframes nursegoLineDraw{to{stroke-dashoffset:0}}@keyframes nursegoPointIn{0%{opacity:0;transform:scale(.35)}100%{opacity:1;transform:scale(1)}}@keyframes nursegoBarRise{0%{transform:scaleY(.02);opacity:.35}100%{transform:scaleY(1);opacity:1}}.nursego-chart-line{animation:nursegoLineDraw 1.35s cubic-bezier(.22,.7,.25,1) both}.nursego-chart-point{transform-box:fill-box;transform-origin:center;animation:nursegoPointIn .35s ease-out both}.nursego-chart-bar{transform-box:fill-box;transform-origin:bottom;animation:nursegoBarRise .75s cubic-bezier(.2,.75,.25,1) both}@media(prefers-reduced-motion:reduce){.nursego-chart-line,.nursego-chart-point,.nursego-chart-bar{animation:none;stroke-dashoffset:0;opacity:1;transform:none}}`}</style>
         <svg viewBox="0 0 720 300" role="img" aria-label="Grafik aktivitas pemantauan dan peringatan"
           className="block h-auto min-h-[220px] w-full">
           {[0, 1, 2, 3, 4].map((tick) => {
@@ -355,10 +360,10 @@ export const NurseDashboardCharts: React.FC<NurseDashboardChartsProps> = ({
             const monitoringHeight = point.monitoringCount / maxCount * 192;
             const alertHeight = point.alertCount / maxCount * 192;
             return <g key={point.dateKey}>
-              <rect x={x - barWidth - 1} y={238 - monitoringHeight} width={barWidth} height={Math.max(point.monitoringCount ? 2 : 0, monitoringHeight)} rx="3" fill="#0d9488">
+              <rect className="nursego-chart-bar" style={{ animationDelay: (index * 35) + 'ms' }} x={x - barWidth - 1} y={238 - monitoringHeight} width={barWidth} height={Math.max(point.monitoringCount ? 2 : 0, monitoringHeight)} rx="3" fill="#0d9488">
                 <title>{point.fullDate}: {point.monitoringCount} laporan monitoring</title>
               </rect>
-              <rect x={x + 1} y={238 - alertHeight} width={barWidth} height={Math.max(point.alertCount ? 2 : 0, alertHeight)} rx="3" fill="#f97316">
+              <rect className="nursego-chart-bar" style={{ animationDelay: (index * 35 + 80) + 'ms' }} x={x + 1} y={238 - alertHeight} width={barWidth} height={Math.max(point.alertCount ? 2 : 0, alertHeight)} rx="3" fill="#f97316">
                 <title>{point.fullDate}: {point.alertCount} peringatan</title>
               </rect>
               {(activityData.length <= 10 || index % Math.ceil(activityData.length / 7) === 0) &&
