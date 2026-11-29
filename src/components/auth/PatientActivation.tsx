@@ -17,7 +17,6 @@ import { PasswordInput } from '../common/PasswordInput';
 import {
   KeyRound,
   Mail,
-  User,
   Lock,
   CheckCircle2,
   AlertCircle,
@@ -59,7 +58,6 @@ export const PatientActivation: React.FC<PatientActivationProps> = ({
   } = useAuth();
   const [token, setToken] = useState('');
   const [patientEmail, setPatientEmail] = useState('');
-  const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -75,8 +73,6 @@ export const PatientActivation: React.FC<PatientActivationProps> = ({
 
   const emailRef = useRef(patientEmail);
   emailRef.current = patientEmail;
-  const nameRef = useRef(fullName);
-  nameRef.current = fullName;
 
   const checkTokenDetails = async (rawToken: string) => {
     const clean = rawToken.trim().toUpperCase();
@@ -116,9 +112,6 @@ export const PatientActivation: React.FC<PatientActivationProps> = ({
           if (rpcRes.patient_email && !emailRef.current.trim()) {
             setPatientEmail(String(rpcRes.patient_email).trim().toLowerCase());
           }
-          if (normalizedInviteName && !nameRef.current.trim()) {
-            setFullName(normalizedInviteName);
-          }
         } else {
           setTokenCheckMsg(rpcRes.reason || 'Token tidak valid, kedaluwarsa, atau sudah digunakan.');
         }
@@ -153,28 +146,17 @@ export const PatientActivation: React.FC<PatientActivationProps> = ({
     }
   }, []);
 
-  const emailMismatchWarning =
-    tokenPreview?.patientEmail &&
-    patientEmail.trim() &&
-    tokenPreview.patientEmail.trim().toLowerCase() !== patientEmail.trim().toLowerCase();
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
 
-    const normalizedName = normalizePersonName(fullName);
-    if (normalizedName !== fullName) {
-      setFullName(normalizedName);
-    }
-
-    if (!token.trim() || !patientEmail.trim() || !normalizedName || !password) {
-      setAuthError('Mohon isi kode undangan, email, nama lengkap, dan kata sandi.');
+    const cleanToken = token.trim().toUpperCase();
+    if (!cleanToken || !password) {
+      setAuthError('Mohon masukkan kode undangan dan buat kata sandi.');
       return;
     }
-    if (emailMismatchWarning) {
-      setAuthError(
-        `Email tidak cocok dengan undangan (${tokenPreview?.patientEmail}). Gunakan alamat email yang terdaftar pada undangan.`
-      );
+    if (!tokenPreview || tokenPreview.token !== cleanToken || !tokenPreview.patientEmail || !tokenPreview.patientName) {
+      setAuthError('Periksa kode undangan terlebih dahulu. Identitas pasien harus sudah tervalidasi oleh NurseGo.');
       return;
     }
     if (password !== confirmPassword) {
@@ -189,10 +171,10 @@ export const PatientActivation: React.FC<PatientActivationProps> = ({
     setLoading(true);
     try {
       const res = await activatePatient({
-        email: patientEmail.trim().toLowerCase(),
+        email: tokenPreview.patientEmail.trim().toLowerCase(),
         password,
-        fullName: normalizedName,
-        token: token.trim().toUpperCase(),
+        fullName: tokenPreview.patientName,
+        token: cleanToken,
       });
 
       if (res.success) {
@@ -259,7 +241,7 @@ export const PatientActivation: React.FC<PatientActivationProps> = ({
           </h2>
 
           <p className="text-xs text-slate-600 leading-relaxed">
-            Terima kasih, <strong>{fullName}</strong>. Undangan Anda telah diproses untuk terhubung
+            Terima kasih, <strong>{tokenPreview?.patientName || 'Pasien'}</strong>. Undangan Anda telah diproses untuk terhubung
             dengan perawat pendamping di NurseGo.
           </p>
 
@@ -267,7 +249,7 @@ export const PatientActivation: React.FC<PatientActivationProps> = ({
             <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-left text-xs text-blue-900 space-y-2">
               <div className="font-semibold">Cek email Anda, ya!</div>
               <p className="text-[11px] text-blue-800 leading-relaxed">
-                Kami sudah mengirim tautan verifikasi ke <strong>{patientEmail}</strong>.
+                Kami sudah mengirim tautan verifikasi ke <strong>{tokenPreview?.patientEmail || patientEmail}</strong>.
                 Buka email tersebut, lalu klik tautannya untuk menyelesaikan pendaftaran.
                 Setelah itu, Anda bisa masuk ke Portal Pasien.
               </p>
@@ -381,7 +363,7 @@ export const PatientActivation: React.FC<PatientActivationProps> = ({
                 <span>Undangan Asuhan Keperawatan</span>
               </div>
               <p className="text-[11px] text-teal-800 leading-relaxed">
-                Masukkan kode undangan dan alamat email yang didaftarkan oleh perawat Anda di rumah sakit.
+                Masukkan kode undangan dari perawat. Identitas dan email pasien sudah didaftarkan oleh perawat.
               </p>
             </div>
           )}
@@ -406,17 +388,6 @@ export const PatientActivation: React.FC<PatientActivationProps> = ({
                   Masuk ke Portal Pasien
                 </button>
               )}
-            </div>
-          )}
-
-          {emailMismatchWarning && (
-            <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <span>
-                Email yang Anda ketik berbeda dari email pada undangan (
-                <strong>{tokenPreview?.patientEmail}</strong>). Gunakan email yang sama agar
-                aktivasi berhasil.
-              </span>
             </div>
           )}
 
@@ -482,43 +453,16 @@ export const PatientActivation: React.FC<PatientActivationProps> = ({
               </div>
             </div>
 
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">
-                Alamat Email Terdaftar Pasien *
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <Mail className="w-4 h-4" />
-                </div>
-                <input
-                  type="email"
-                  required
-                  value={patientEmail}
-                  onChange={(e) => setPatientEmail(e.target.value)}
-                  placeholder="pasien@gmail.com"
-                  className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">
-                Nama Lengkap Pasien *
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <User className="w-4 h-4" />
-                </div>
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  onBlur={() => setFullName((prev) => normalizePersonName(prev))}
-                  placeholder="Contoh: Budi Santoso"
-                  className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white"
-                />
-              </div>
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 space-y-1">
+              <div className="font-semibold text-slate-800">Identitas pasien didaftarkan oleh perawat</div>
+              {tokenPreview ? (
+                <>
+                  <p>Nama: <strong>{tokenPreview.patientName}</strong></p>
+                  <p>Email akun: <strong>{tokenPreview.patientEmail}</strong></p>
+                </>
+              ) : (
+                <p>Masukkan dan periksa kode undangan terlebih dahulu untuk melihat identitas yang telah didaftarkan.</p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
