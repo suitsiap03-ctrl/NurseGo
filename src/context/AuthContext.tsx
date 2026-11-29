@@ -975,8 +975,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const supabase = getSupabase();
     const cleanToken = data.token.trim().toUpperCase();
-    const cleanEmail = data.email.trim().toLowerCase();
-    const normalizedName = normalizePersonName(data.fullName) || cleanEmail.split('@')[0];
 
     inFlightActivationRef.current = true;
     try {
@@ -985,7 +983,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         'verify_patient_invitation',
         {
           p_token: cleanToken,
-          p_email: cleanEmail,
+          p_email: null,
         }
       );
 
@@ -999,6 +997,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (!rpcVerify || !rpcVerify.valid) {
         const msg = rpcVerify?.reason || 'Token undangan tidak valid atau kedaluwarsa.';
+        setAuthError(msg);
+        return { success: false, error: msg };
+      }
+
+      // Identitas akun mengikuti data yang didaftarkan perawat pada undangan.
+      const cleanEmail = String(rpcVerify.patient_email || data.email || '').trim().toLowerCase();
+      const normalizedName = normalizePersonName(String(rpcVerify.patient_name || data.fullName || '')) || cleanEmail.split('@')[0];
+      if (!cleanEmail || !normalizedName) {
+        const msg = 'Data identitas pasien pada undangan belum lengkap. Hubungi perawat yang mendaftarkan pasien.';
         setAuthError(msg);
         return { success: false, error: msg };
       }
